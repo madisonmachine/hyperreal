@@ -27,6 +27,7 @@ The compiled VST3 and standalone app appear under `build/windows-x64/HYPERREAL_a
 - Select one of 16 pads and load a local WAV, AIFF, or FLAC file using the native file chooser. Decode happens on a worker thread. Imports are limited to two channels, 60 seconds, 128 MB decoded per pad and 512 MB for the current 16-pad set.
 - MIDI notes 36–51 play their matching pads in one-shot or gated mode. Pad clicks audition the same engine and emit MIDI through a VST3 output bus. Up to four voices per pad overlap in the bounded 64-voice pool.
 - Host parameters control master gain, pad performance settings, tuning, amplitude ADSR and filter shaping. Trim, fades and reverse edit the playback region without changing source samples.
+- Pads can be assigned to Main or any enabled stereo pad bus from the context menu. An assigned disabled bus falls back to Main and is marked inactive in the editor. The master gain and meter affect Main only; the dedicated mixer and pad pan/meters are still in progress.
 - DAW project state embeds all 16 decoded samples and their settings without source paths. Supported earlier state versions remain readable.
 - The interface is bundled locally and remains separate from audio processing.
 

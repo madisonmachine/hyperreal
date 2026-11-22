@@ -72,6 +72,9 @@ public:
     void process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi) noexcept;
     void process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
                   const PlaybackSettings& settings) noexcept;
+    void process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
+                  const PlaybackSettings& settings,
+                  const std::array<int, padCount>& outputOffsets) noexcept;
     void requestLoad (int pad, juce::File file);
     void requestLoadData (int pad, juce::String name, juce::MemoryBlock data);
     void requestLoad (juce::File file) { requestLoad (0, std::move (file)); }
@@ -179,9 +182,10 @@ private:
     void beginFilterEnvelopeRelease (Voice& voice, int maximumFrames = 0) noexcept;
     void renderVoice (Voice& voice, std::atomic<const Sample*>& pointer,
                       juce::AudioBuffer<float>& output, int begin, int end,
-                      const PlaybackSettings& settings) noexcept;
+                      const PlaybackSettings& settings, int outputOffset) noexcept;
     void renderRange (juce::AudioBuffer<float>& output, int begin, int end,
-                      const PlaybackSettings& settings) noexcept;
+                      const PlaybackSettings& settings,
+                      const std::array<int, padCount>& outputOffsets) noexcept;
 
     mutable std::mutex controlMutex;
     std::condition_variable controlChanged;

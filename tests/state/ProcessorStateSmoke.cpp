@@ -78,6 +78,130 @@ int main()
         return 1;
     }
 
+    HyperrealAudioProcessor routed;
+    routed.requestSampleLoad (file);
+    if (! waitForReady (routed))
+        return 1;
+    auto* routeCommand = new juce::DynamicObject();
+    routeCommand->setProperty ("schemaVersion", 11);
+    routeCommand->setProperty ("pad", 0);
+    routeCommand->setProperty ("value", 1);
+    juce::var routeValue (routeCommand);
+    if (! routed.setPadOutput (routeValue))
+        return 1;
+    auto* routedGainCommand = new juce::DynamicObject();
+    routedGainCommand->setProperty ("schemaVersion", 1);
+    routedGainCommand->setProperty ("value", 0.0);
+    juce::var routedGainValue (routedGainCommand);
+    if (! routed.setMasterGain (routedGainValue))
+        return 1;
+    auto routedLayout = routed.getBusesLayout();
+    routedLayout.outputBuses.set (1, juce::AudioChannelSet::stereo());
+    if (! routed.setBusesLayout (routedLayout))
+    {
+        std::cerr << "Could not enable pad output bus\n";
+        return 1;
+    }
+    routed.prepareToPlay (44100.0, 128);
+    juce::AudioBuffer<float> routedAudio (4, 128);
+    juce::MidiBuffer routedMidi;
+    routedMidi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
+    routed.processBlock (routedAudio, routedMidi);
+    if (routedAudio.getMagnitude (0, 0, 128) > 1.0e-6f
+        || routedAudio.getMagnitude (2, 0, 128) < 0.01f)
+    {
+        std::cerr << "Pad output did not route exclusively to its enabled bus: main "
+                  << routedAudio.getMagnitude (0, 0, 128) << ", pad "
+                  << routedAudio.getMagnitude (2, 0, 128) << ", channels "
+                  << routed.getTotalNumOutputChannels() << ", assigned "
+                  << static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1))
+                  << ", offset " << routed.getChannelIndexInProcessBlockBuffer (false, 1, 0)
+                  << "\n";
+        return 1;
+    }
+    juce::MemoryBlock routedState;
+    routed.getStateInformation (routedState);
+    HyperrealAudioProcessor routedRecall;
+    routedRecall.setStateInformation (routedState.getData(), static_cast<int> (routedState.getSize()));
+    if (static_cast<int> (routedRecall.getSnapshot().getProperty ("padOutput", -1)) != 1)
+    {
+        std::cerr << "Pad output assignment was not recalled\n";
+        return 1;
+    }
+    juce::MemoryInputStream routedReader (routedState.getData(), routedState.getSize(), false);
+    routedReader.skipNextBytes (8);
+    const auto routedParameterSize = routedReader.readInt();
+    juce::MemoryBlock routedParameterBytes (static_cast<size_t> (routedParameterSize));
+    routedReader.read (routedParameterBytes.getData(), routedParameterSize);
+    auto phase10Parameters = juce::ValueTree::readFromData (
+        routedParameterBytes.getData(), routedParameterBytes.getSize());
+    phase10Parameters.setProperty ("schema_version", 10, nullptr);
+    for (int child = phase10Parameters.getNumChildren() - 1; child >= 0; --child)
+        if (phase10Parameters.getChild (child).getProperty ("id").toString().contains (".output."))
+            phase10Parameters.removeChild (child, nullptr);
+    juce::MemoryBlock phase10ParameterBytes;
+    {
+        juce::MemoryOutputStream phase10ParameterWriter (phase10ParameterBytes, false);
+        phase10Parameters.writeToStream (phase10ParameterWriter);
+    }
+    juce::MemoryBlock phase10State;
+    {
+        juce::MemoryOutputStream phase10Writer (phase10State, false);
+        phase10Writer.write ("HR10", 4);
+        phase10Writer.writeInt (10);
+        phase10Writer.writeInt (static_cast<int> (phase10ParameterBytes.getSize()));
+        phase10Writer.write (phase10ParameterBytes.getData(), phase10ParameterBytes.getSize());
+        phase10Writer.write (static_cast<const char*> (routedState.getData()) + routedReader.getPosition(),
+                             routedReader.getNumBytesRemaining());
+    }
+    HyperrealAudioProcessor phase10Recall;
+    phase10Recall.setPadOutput (routeValue);
+    phase10Recall.setStateInformation (phase10State.getData(), static_cast<int> (phase10State.getSize()));
+    if (static_cast<int> (phase10Recall.getSnapshot().getProperty ("padOutput", -1)) != 0
+        || phase10Recall.getSnapshot().getProperty ("status", {}).toString() != "ready")
+    {
+        std::cerr << "HR10 migration did not restore sample and default output to Main: output "
+                  << static_cast<int> (phase10Recall.getSnapshot().getProperty ("padOutput", -1))
+                  << ", status " << phase10Recall.getSnapshot().getProperty ("status", {}).toString()
+                  << "\n";
+        return 1;
+    }
+    routedLayout.outputBuses.set (1, juce::AudioChannelSet::disabled());
+    if (! routed.setBusesLayout (routedLayout))
+        return 1;
+    routedGainCommand->setProperty ("value", 1.0);
+    if (! routed.setMasterGain (routedGainValue))
+        return 1;
+    routed.prepareToPlay (44100.0, 128);
+    juce::AudioBuffer<float> fallbackAudio (2, 128);
+    routedMidi.clear();
+    routedMidi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
+    routed.processBlock (fallbackAudio, routedMidi);
+    if (fallbackAudio.getMagnitude (0, 0, 128) < 0.01f)
+    {
+        std::cerr << "Disabled pad output did not fall back to Main\n";
+        return 1;
+    }
+    if (! routed.copyPad (0) || ! routed.pastePad (1) || ! routed.selectPad (1)
+        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 1
+        || ! routed.clearPad (1)
+        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 0)
+    {
+        std::cerr << "Copy, paste or clear did not preserve output assignment\n";
+        return 1;
+    }
+    routeCommand->setProperty ("pad", 2);
+    routeCommand->setProperty ("value", 2);
+    if (! routed.setPadOutput (routeValue) || ! routed.swapPads (0, 2)
+        || ! routed.selectPad (0)
+        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 2
+        || ! routed.selectPad (2)
+        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 1)
+    {
+        std::cerr << "Pad swap did not exchange output assignments\n";
+        return 1;
+    }
+
     auto* command = new juce::DynamicObject();
     command->setProperty ("schemaVersion", 1);
     command->setProperty ("value", 0.5);

@@ -127,6 +127,10 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                    {
                        complete (arguments.size() == 1 && processor.setPadVelocityCurve (arguments[0]));
                    })
+                   .withNativeFunction ("setPadOutput", [this] (const auto& arguments, auto complete)
+                   {
+                       complete (arguments.size() == 1 && processor.setPadOutput (arguments[0]));
+                   })
                    .withNativeFunction ("setPadEdit", [this] (const auto& arguments, auto complete)
                    {
                        complete (arguments.size() == 1 && processor.setPadEdit (arguments[0]));

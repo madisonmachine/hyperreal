@@ -444,12 +444,13 @@ void SampleEngine::startVoice (int pad, float velocity, bool audition,
 
 void SampleEngine::renderVoice (Voice& playing, std::atomic<const Sample*>& pointer,
                                 juce::AudioBuffer<float>& output, int begin, int end,
-                                const PlaybackSettings& settings) noexcept
+                                const PlaybackSettings& settings, int outputOffset) noexcept
 {
-    if (playing.sample == nullptr || output.getNumChannels() < 2)
+    if (playing.sample == nullptr || outputOffset < 0
+        || outputOffset + 1 >= output.getNumChannels())
         return;
-    auto* left = output.getWritePointer (0);
-    auto* right = output.getWritePointer (1);
+    auto* left = output.getWritePointer (outputOffset);
+    auto* right = output.getWritePointer (outputOffset + 1);
     const auto* source = playing.sample;
     const auto& audio = source->data->audio;
     const auto& edit = source->edit;
@@ -667,12 +668,15 @@ void SampleEngine::renderVoice (Voice& playing, std::atomic<const Sample*>& poin
 }
 
 void SampleEngine::renderRange (juce::AudioBuffer<float>& output, int begin, int end,
-                                const PlaybackSettings& settings) noexcept
+                                const PlaybackSettings& settings,
+                                const std::array<int, padCount>& outputOffsets) noexcept
 {
     for (int index = 0; index < maxVoices; ++index)
     {
-        renderVoice (voices[index], voicePointers[index], output, begin, end, settings);
-        renderVoice (fadeTails[index], tailPointers[index], output, begin, end, settings);
+        renderVoice (voices[index], voicePointers[index], output, begin, end, settings,
+                     outputOffsets[voices[index].pad]);
+        renderVoice (fadeTails[index], tailPointers[index], output, begin, end, settings,
+                     outputOffsets[fadeTails[index].pad]);
     }
     for (int pad = 0; pad < padCount; ++pad)
     {
@@ -691,6 +695,14 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
 
 void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
                             const PlaybackSettings& settings) noexcept
+{
+    static const std::array<int, padCount> mainOffsets {};
+    process (output, midi, settings, mainOffsets);
+}
+
+void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
+                            const PlaybackSettings& settings,
+                            const std::array<int, padCount>& outputOffsets) noexcept
 {
     callbackActive.store (true);
     output.clear();
@@ -723,7 +735,7 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
     for (const auto event : midi)
     {
         const auto eventFrame = std::clamp (event.samplePosition, cursor, output.getNumSamples());
-        renderRange (output, cursor, eventFrame, settings);
+        renderRange (output, cursor, eventFrame, settings, outputOffsets);
         cursor = eventFrame;
 
         const auto& midiMessage = event.getMessage();
@@ -751,7 +763,7 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
         }
     }
 
-    renderRange (output, cursor, output.getNumSamples(), settings);
+    renderRange (output, cursor, output.getNumSamples(), settings, outputOffsets);
     std::array<const Voice*, padCount> latestVoices {};
     for (const auto& voice : voices)
         if (voice.sample != nullptr)

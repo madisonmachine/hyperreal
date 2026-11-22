@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { audition, cancelLoad, chooseSample, clearPad, copyPad, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setPadMode, setPadMute, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
+import { audition, cancelLoad, chooseSample, clearPad, copyPad, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
 import WaveformEditor from './WaveformEditor'
 import AmplitudeEditor from './AmplitudeEditor'
 import FilterEditor from './FilterEditor'
@@ -8,14 +8,14 @@ import LfoEditor from './LfoEditor'
 const initial: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false
+    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, output: 0, outputActive: true
   })),
   sampleName: '', status: 'empty', message: '', durationSeconds: 0,
   sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
   trimStart: 0, trimEnd: 0, fadeInFrames: 0, fadeOutFrames: 0,
   reverse: false, playbackFrame: -1, playbackSpeed: 0,
   masterGain: 1, masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
-  padLevel: 1, padMode: 0, chokeGroup: 0,
+  padLevel: 1, padOutput: 0, padMode: 0, chokeGroup: 0,
   muted: false, solo: false, clipboardReady: false,
   voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
@@ -96,6 +96,15 @@ export default function App() {
     }))
     void (flag === 'muted' ? setPadMute(pad, value) : setPadSolo(pad, value))
   }
+  const changeOutput = (pad: number, value: number) => {
+    setSnapshot(current => ({ ...current,
+      pads: current.pads.map(item => item.index === pad ? { ...item, output: value } : item),
+      ...(current.selectedPad === pad ? { padOutput: value } : {})
+    }))
+    void setPadOutput(pad, value).then(success => {
+      if (!success) setOperationError('OUTPUT ASSIGNMENT FAILED')
+    }).catch(() => setOperationError('OUTPUT ASSIGNMENT FAILED'))
+  }
   return <main className="chassis"
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
     onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
@@ -135,6 +144,7 @@ export default function App() {
       <label>VOICES <select value={snapshot.voiceLimit} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, voiceLimit:value })); void setVoiceLimit(selected, value) }}>{[1,2,3,4].map(count => <option key={count} value={count}>{count}</option>)}</select></label>
       <label>VELOCITY <select value={snapshot.velocityCurve} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, velocityCurve:value })); void setVelocityCurve(selected, value) }}><option value={0}>SOFT</option><option value={1}>LINEAR</option><option value={2}>HARD</option></select></label>
       <span>PAD LEVEL {Math.round(snapshot.padLevel * 100)}%</span>
+      <span>OUTPUT {snapshot.padOutput === 0 ? 'MAIN' : `PAD ${String(snapshot.padOutput).padStart(2, '0')}`}{!snapshot.pads[selected]?.outputActive && ' (INACTIVE → MAIN)'}</span>
     </section>
     {operationError && <p className="operation-error" role="alert">{operationError}</p>}
     <div className="performance-surface"><section className="pads" aria-label="Sixteen drum pads">{snapshot.pads.map((pad) =>
@@ -193,6 +203,12 @@ export default function App() {
           <button onClick={() => setPending(null)}>CANCEL</button>
         </> : <>
           <button onClick={() => { void chooseSample(context.pad); setContext(null) }}>LOAD SAMPLE</button>
+          <label>OUTPUT <select value={snapshot.pads[context.pad].output}
+            onChange={event => changeOutput(context.pad, Number(event.target.value))}>
+            <option value={0}>MAIN</option>
+            {Array.from({ length: 16 }, (_, index) =>
+              <option key={index} value={index + 1}>PAD {String(index + 1).padStart(2, '0')}</option>)}
+          </select></label>
           <button onClick={() => { void copyPad(context.pad).then(success => setOperationError(success ? '' : 'COPY FAILED')); setContext(null) }}>COPY PAD</button>
           <button disabled={!snapshot.clipboardReady} onClick={() => setPending({ kind: 'paste', pad: context.pad })}>PASTE TO PAD</button>
           <label>SWAP WITH <select value={swapTarget} onChange={event => setSwapTarget(Number(event.target.value))}>{snapshot.pads.map(pad => <option key={pad.index} value={pad.index}>PAD {String(pad.index+1).padStart(2,'0')}</option>)}</select></label>

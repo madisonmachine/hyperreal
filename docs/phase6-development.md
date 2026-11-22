@@ -4,12 +4,14 @@ Development began 22 November 2026 on `phase6-mixing-output-routing`. Host inter
 
 ## Output-bus contract
 
-The processor now advertises Main plus 16 individually named optional stereo buses, Pad 01 through Pad 16. Main is enabled by default; pad buses are disabled by default. A supported layout has no input buses, an enabled stereo Main bus, and each pad bus either disabled or stereo. The existing engine still renders to Main; the auxiliary buses are currently silent. This slice establishes host bus negotiation, not pad routing.
+The processor advertises Main plus 16 individually named optional stereo buses, Pad 01 through Pad 16. Main is enabled by default; pad buses are disabled by default. A supported layout has no input buses, an enabled stereo Main bus, and each pad bus either disabled or stereo.
+
+Each pad now has a stable `pad.NN.output.v1` host choice with Main as its default and any of the 16 pad buses as alternatives. The engine renders each voice to exactly one channel pair selected at the start of each processing block. An assigned enabled bus receives that pad without a Main copy. If the assigned bus is disabled, the pad falls back to Main; the UI reports that the requested output is inactive. Master gain and its meter read only Main. Pad assignment is available in the pad context menu and survives `HR11` project state. Loading `HR10` or earlier state resets assignments to Main. Copy, paste, swap and clear include or reset output assignment.
 
 ## Signal-path decisions for the next slices
 
-Each pad will have exactly one destination: Main or its selected enabled stereo pad bus. There will be no default double feed. If an assigned bus is unavailable, the pad will fall back to Main and the editor will show that the requested output is inactive. Master gain and the existing master meter will apply only to Main. Per-pad level and pan will be smoothed after voice summing, with a documented stereo pan law. Pad meter summaries will be published at a bounded UI rate. Output assignment will use stable host parameter IDs and be included in pad copy, paste, swap, clear, and project state.
+Per-pad level and pan will be smoothed after voice summing, with a documented stereo pan law. Pad meter summaries will be published at a bounded UI rate. A dedicated mixer tab will show 16 strips and a master strip and use the same host parameters as the pad controls.
 
 ## Checks and remaining work
 
-The Release VST3 build and both native CTest suites pass. The processor test verifies 17 named buses and disabled defaults. Pluginval strictness 5 passes with editor checks and reports 17 stereo output layouts, including successful enable/disable bus tests. Actual pad routing, mixer controls, pad meters, project-state persistence, host setup guidance and two-DAW validation remain open. The host validation is scheduled for the Phase 9 entry pass by agreement; it is required before Phase 6 acceptance.
+The Release UI and VST3 builds and both native CTest suites pass. The processor regressions verify 17 named buses and disabled defaults, exclusive audio on an enabled assigned bus, Main fallback when that bus is disabled, `HR11` assignment recall, and `HR10` migration to Main. Pluginval strictness 5 passes with editor and bus checks. Mixer gain/pan controls, pad meters, host setup guidance and two-DAW validation remain open. The host validation is scheduled for the Phase 9 entry pass by agreement; it is required before Phase 6 acceptance.
