@@ -40,6 +40,7 @@ public:
     bool selectPad (int pad) noexcept;
     int getSelectedPad() const noexcept { return selectedPad.load(); }
     juce::var getSnapshot() const;
+    void setEditorMetering (bool enabled) noexcept { editorMetering.store (enabled); }
     juce::var getWaveform (int pad, int level) const { return engine.getWaveform (pad, level); }
     bool setMasterGain (const juce::var& command);
     bool setPadMode (const juce::var& command);
@@ -103,5 +104,16 @@ private:
     std::array<int, 2> clipHoldFrames {};
     std::array<std::atomic<float>, 2> masterMeterPeak {};
     std::array<std::atomic<bool>, 2> masterMeterClip {};
+    std::atomic<bool> editorMetering { false };
+    std::array<std::atomic<float>, SampleEngine::padCount> padMeterPeak {};
+    std::array<std::atomic<float>, SampleEngine::padCount> padMeterRms {};
+    std::array<std::atomic<float>, SampleEngine::padCount> padMeterHold {};
+    std::array<std::atomic<bool>, SampleEngine::padCount> padMeterClip {};
+    std::array<float, SampleEngine::padCount> meterWindowPeak {};
+    std::array<double, SampleEngine::padCount> meterWindowSquares {};
+    std::array<float, SampleEngine::padCount> meterHeldPeak {};
+    std::array<int, SampleEngine::padCount> meterHoldFrames {};
+    std::array<int, SampleEngine::padCount> padClipFrames {};
+    int meterWindowFrames = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HyperrealAudioProcessor)
 };

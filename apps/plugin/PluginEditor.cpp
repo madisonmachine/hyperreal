@@ -65,6 +65,16 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                    {
                        complete (processor.getSnapshot());
                    })
+                   .withNativeFunction ("setMixerMetering", [this] (const auto& arguments, auto complete)
+                   {
+                       const auto valid = arguments.size() == 1 && arguments[0].isObject()
+                           && static_cast<int> (arguments[0].getProperty ("schemaVersion", 0)) == 1
+                           && arguments[0].getProperty ("enabled", {}).isBool();
+                       if (valid)
+                           processor.setEditorMetering (static_cast<bool> (
+                               arguments[0].getProperty ("enabled", false)));
+                       complete (valid);
+                   })
                    .withNativeFunction ("getWaveform", [this] (const auto& arguments, auto complete)
                    {
                        const auto pad = arguments.size() == 1
@@ -216,6 +226,11 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
     addAndMakeVisible (browser);
     setSize (820, 900);
     browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
+}
+
+HyperrealAudioProcessorEditor::~HyperrealAudioProcessorEditor()
+{
+    processor.setEditorMetering (false);
 }
 
 void HyperrealAudioProcessorEditor::resized()

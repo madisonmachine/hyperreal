@@ -55,8 +55,11 @@ SampleEngine::~SampleEngine()
         worker.join();
 }
 
-void SampleEngine::prepare (double hostSampleRate) noexcept
+void SampleEngine::prepare (double hostSampleRate, int maximumBlockSize)
 {
+    meterCapacity = std::max (1, maximumBlockSize);
+    meterScratch.resize (static_cast<size_t> (padCount * 2 * meterCapacity));
+    padBlockMeters.fill ({});
     hostRate = std::isfinite (hostSampleRate) && hostSampleRate > 0.0
         ? hostSampleRate : 44100.0;
     transportStopRequested.store (false);
@@ -459,6 +462,8 @@ void SampleEngine::renderVoice (Voice& playing, std::atomic<const Sample*>& poin
         return;
     auto* left = output.getWritePointer (outputOffset);
     auto* right = output.getWritePointer (outputOffset + 1);
+    auto* meterLeft = meterActive ? meterScratch.data() + playing.pad * 2 * meterCapacity : nullptr;
+    auto* meterRight = meterActive ? meterLeft + meterCapacity : nullptr;
     const auto* source = playing.sample;
     const auto& audio = source->data->audio;
     const auto& edit = source->edit;
@@ -651,8 +656,15 @@ void SampleEngine::renderVoice (Voice& playing, std::atomic<const Sample*>& poin
             + (mixLeftTarget[pad] - mixLeftCurrent[pad]) * mixFraction;
         const auto rightMix = mixRightCurrent[pad]
             + (mixRightTarget[pad] - mixRightCurrent[pad]) * mixFraction;
-        left[frame] += sampleLeft * voiceGain * leftMix;
-        right[frame] += sampleRight * voiceGain * rightMix;
+        const auto contributionLeft = sampleLeft * voiceGain * leftMix;
+        const auto contributionRight = sampleRight * voiceGain * rightMix;
+        left[frame] += contributionLeft;
+        right[frame] += contributionRight;
+        if (meterLeft != nullptr)
+        {
+            meterLeft[frame] += contributionLeft;
+            meterRight[frame] += contributionRight;
+        }
         const auto targetStep = baseStep * (playing.lfo.destination == 1
                                                 ? playing.lfoPitchRatio : 1.0);
         if (std::abs (playing.step - targetStep) > 1.0e-7)
@@ -716,10 +728,15 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
 
 void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
                             const PlaybackSettings& settings,
-                            const std::array<int, padCount>& outputOffsets) noexcept
+                            const std::array<int, padCount>& outputOffsets, bool meterPads) noexcept
 {
     callbackActive.store (true);
     output.clear();
+    meterActive = meterPads && output.getNumSamples() <= meterCapacity;
+    if (meterActive)
+        std::fill (meterScratch.begin(), meterScratch.end(), 0.0f);
+    else
+        padBlockMeters.fill ({});
     for (int pad = 0; pad < padCount; ++pad)
     {
         const auto level = std::isfinite (settings[pad].level)
@@ -788,6 +805,24 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
     }
 
     renderRange (output, cursor, output.getNumSamples(), settings, outputOffsets);
+    if (meterActive && output.getNumSamples() > 0)
+    {
+        for (int pad = 0; pad < padCount; ++pad)
+        {
+            const auto* left = meterScratch.data() + pad * 2 * meterCapacity;
+            const auto* right = left + meterCapacity;
+            double sumSquares = 0.0;
+            float peak = 0.0f;
+            for (int frame = 0; frame < output.getNumSamples(); ++frame)
+            {
+                peak = std::max ({ peak, std::abs (left[frame]), std::abs (right[frame]) });
+                sumSquares += static_cast<double> (left[frame]) * left[frame]
+                            + static_cast<double> (right[frame]) * right[frame];
+            }
+            padBlockMeters[pad] = { peak, static_cast<float> (
+                sumSquares / (2 * output.getNumSamples())) };
+        }
+    }
     const auto mixFraction = static_cast<float> (std::min (
         1.0, output.getNumSamples() / (hostRate * 0.01)));
     for (int pad = 0; pad < padCount; ++pad)

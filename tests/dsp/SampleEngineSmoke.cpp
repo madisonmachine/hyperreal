@@ -349,6 +349,32 @@ int main()
         return 85;
     }
 
+    settings[0].level = 1.0f;
+    settings[0].pan = 0.0f;
+    restored.prepare (44100.0, audio.getNumSamples());
+    midi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
+    midi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
+    restored.process (audio, midi, settings, {}, true);
+    midi.clear();
+    float measuredPeak = 0.0f;
+    double measuredSquares = 0.0;
+    for (int frame = 0; frame < audio.getNumSamples(); ++frame)
+        for (int channel = 0; channel < 2; ++channel)
+        {
+            const auto value = audio.getSample (channel, frame);
+            measuredPeak = std::max (measuredPeak, std::abs (value));
+            measuredSquares += static_cast<double> (value) * value;
+        }
+    const auto meter = restored.getPadBlockMeters()[0];
+    if (! near (meter.peak, measuredPeak)
+        || ! near (meter.meanSquare, static_cast<float> (
+            measuredSquares / (2 * audio.getNumSamples())))
+        || meter.peak < 1.0f)
+    {
+        std::cerr << "Pad meter did not measure the summed overlapping voices\n";
+        return 86;
+    }
+
     settings[0].pan = 0.0f;
     settings[0].muted = true;
     restored.prepare (44100.0);

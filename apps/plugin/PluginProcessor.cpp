@@ -94,14 +94,24 @@ HyperrealAudioProcessor::HyperrealAudioProcessor()
     }
 }
 
-void HyperrealAudioProcessor::prepareToPlay (double sampleRate, int)
+void HyperrealAudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock)
 {
-    engine.prepare (sampleRate);
+    engine.prepare (sampleRate, maximumExpectedSamplesPerBlock);
     currentSampleRate = sampleRate;
+    meterWindowFrames = 0;
+    meterWindowPeak.fill (0.0f);
+    meterWindowSquares.fill (0.0);
+    meterHeldPeak.fill (0.0f);
+    meterHoldFrames.fill (0);
+    padClipFrames.fill (0);
     for (int pad = 0; pad < padCount; ++pad)
     {
         padClickSeen[pad] = padClickCounters[pad].load (std::memory_order_relaxed);
         noteOffCountdown[pad] = 0;
+        padMeterPeak[pad].store (0.0f, std::memory_order_relaxed);
+        padMeterRms[pad].store (0.0f, std::memory_order_relaxed);
+        padMeterHold[pad].store (0.0f, std::memory_order_relaxed);
+        padMeterClip[pad].store (false, std::memory_order_relaxed);
     }
     transportWasPlaying = false;
     smoothedMasterGain.reset (sampleRate, 0.01);
@@ -170,7 +180,51 @@ void HyperrealAudioProcessor::processBlock (juce::AudioBuffer<float>& audio, juc
                 outputOffsets[pad] = offset;
         }
     }
-    engine.process (audio, midi, playback, outputOffsets);
+    const auto meterPads = editorMetering.load (std::memory_order_relaxed);
+    engine.process (audio, midi, playback, outputOffsets, meterPads);
+    if (meterPads && engine.padBlockMetersAvailable() && audio.getNumSamples() > 0)
+    {
+        const auto frames = audio.getNumSamples();
+        const auto& blockMeters = engine.getPadBlockMeters();
+        for (int pad = 0; pad < padCount; ++pad)
+        {
+            meterWindowPeak[pad] = std::max (meterWindowPeak[pad], blockMeters[pad].peak);
+            meterWindowSquares[pad] += static_cast<double> (blockMeters[pad].meanSquare) * frames;
+        }
+        meterWindowFrames += frames;
+        if (meterWindowFrames >= std::max (1, static_cast<int> (currentSampleRate / 25.0)))
+        {
+            for (int pad = 0; pad < padCount; ++pad)
+            {
+                const auto peak = meterWindowPeak[pad];
+                if (peak >= meterHeldPeak[pad])
+                {
+                    meterHeldPeak[pad] = peak;
+                    meterHoldFrames[pad] = static_cast<int> (currentSampleRate * 0.65);
+                }
+                else if (meterHoldFrames[pad] <= meterWindowFrames)
+                    meterHeldPeak[pad] = peak;
+                meterHoldFrames[pad] = std::max (0, meterHoldFrames[pad] - meterWindowFrames);
+                padClipFrames[pad] = peak >= 1.0f
+                    ? static_cast<int> (currentSampleRate * 0.65)
+                    : std::max (0, padClipFrames[pad] - meterWindowFrames);
+                padMeterPeak[pad].store (peak, std::memory_order_relaxed);
+                padMeterRms[pad].store (static_cast<float> (std::sqrt (
+                    meterWindowSquares[pad] / meterWindowFrames)), std::memory_order_relaxed);
+                padMeterHold[pad].store (meterHeldPeak[pad], std::memory_order_relaxed);
+                padMeterClip[pad].store (padClipFrames[pad] > 0, std::memory_order_relaxed);
+                meterWindowPeak[pad] = 0.0f;
+                meterWindowSquares[pad] = 0.0;
+            }
+            meterWindowFrames = 0;
+        }
+    }
+    else if (! meterPads && meterWindowFrames > 0)
+    {
+        meterWindowFrames = 0;
+        meterWindowPeak.fill (0.0f);
+        meterWindowSquares.fill (0.0);
+    }
     // The instrument track's input has already been consumed by the engine.
     // Only editor pad presses belong on HYPERREAL's MIDI output bus.
     midi.clear();
@@ -285,6 +339,10 @@ juce::var HyperrealAudioProcessor::getSnapshot() const
                 item->setProperty ("output", static_cast<int> (padOutputParameters[index]->load()));
                 item->setProperty ("level", padLevelParameters[index]->load());
                 item->setProperty ("pan", padPanParameters[index]->load());
+                item->setProperty ("meterPeak", padMeterPeak[index].load (std::memory_order_relaxed));
+                item->setProperty ("meterRms", padMeterRms[index].load (std::memory_order_relaxed));
+                item->setProperty ("meterHold", padMeterHold[index].load (std::memory_order_relaxed));
+                item->setProperty ("meterClip", padMeterClip[index].load (std::memory_order_relaxed));
                 const auto bus = static_cast<int> (padOutputParameters[index]->load());
                 item->setProperty ("outputActive", bus == 0 || (bus <= padCount
                     && getChannelCountOfBus (false, bus) == 2));

@@ -8,6 +8,7 @@ class HyperrealAudioProcessorEditor final : public juce::AudioProcessorEditor,
 {
 public:
     explicit HyperrealAudioProcessorEditor (HyperrealAudioProcessor& processor);
+    ~HyperrealAudioProcessorEditor() override;
     static bool isSupported();
     void resized() override;
     bool isInterestedInFileDrag (const juce::StringArray& files) override;

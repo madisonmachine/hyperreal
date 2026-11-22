@@ -14,9 +14,21 @@ function MixerStrip({ snapshot, pad, onFlag, onOutput }: Omit<Props, 'onMasterGa
     current => ({ level: current.pads[pad.index].level, pan: current.pads[pad.index].pan }),
     setPadMixer, 'MIXER', pad.index)
   const label = String(pad.index + 1).padStart(2, '0')
+  const meterWidth = (value: number) => `${Math.min(100, Math.max(0, value * 100))}%`
   return <div className="mixer-strip" aria-label={`Pad ${label} mixer strip`}>
     <strong>PAD {label}</strong>
     <small title={pad.sampleName}>{pad.sampleName || 'EMPTY'}</small>
+    <div className={'mixer-meter' + (pad.meterClip ? ' is-clipping' : '')}
+      role="meter" aria-label={`Pad ${label} output level`} aria-valuemin={0} aria-valuemax={1}
+      aria-valuenow={Math.min(1, pad.meterPeak)}
+      aria-valuetext={`${Math.round(pad.meterRms * 100)}% RMS, ${Math.round(pad.meterPeak * 100)}% peak${pad.meterClip ? ', clip' : ''}`}>
+      <span className="mixer-meter-rms" style={{ width: meterWidth(pad.meterRms) }} />
+      <span className="mixer-meter-peak" style={{ left: meterWidth(pad.meterPeak) }} />
+      <span className="mixer-meter-hold" style={{ left: meterWidth(pad.meterHold) }} />
+    </div>
+    <small className={pad.meterClip ? 'mixer-meter-readout is-clipping' : 'mixer-meter-readout'}>
+      {pad.meterClip ? 'CLIP' : `RMS ${Math.round(pad.meterRms * 100)} · PK ${Math.round(pad.meterPeak * 100)}`}
+    </small>
     <label>LEVEL <output>{Math.round(values.level * 100)}%</output>
       <input aria-label={`Pad ${label} level`} type="range" min="0" max="1" step="0.01"
         value={values.level} onChange={event => change('level', Number(event.target.value))} />

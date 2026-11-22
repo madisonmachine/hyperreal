@@ -1,6 +1,6 @@
 ﻿import { getNativeFunction } from '@juce-framework/webview'
 
-export type PadSnapshot = { index: number; midiNote: number; midiTriggerCount: number; midiActive?: boolean; status: 'empty'|'loading'|'ready'|'error'; sampleName: string; muted: boolean; solo: boolean; level: number; pan: number; output: number; outputActive: boolean }
+export type PadSnapshot = { index: number; midiNote: number; midiTriggerCount: number; midiActive?: boolean; status: 'empty'|'loading'|'ready'|'error'; sampleName: string; muted: boolean; solo: boolean; level: number; pan: number; output: number; outputActive: boolean; meterPeak: number; meterRms: number; meterHold: number; meterClip: boolean }
 export type Snapshot = {
   schemaVersion: number
   selectedPad: number
@@ -58,7 +58,7 @@ export type Waveform = { schemaVersion: number; pad: number; level: number; samp
 const demo: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true
+    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
   })),
   sampleName: '', status: 'empty', message: 'Open the plugin to load a sample.',
   durationSeconds: 0, sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
@@ -75,6 +75,9 @@ const demo: Snapshot = {
 const nativeAvailable = () => Boolean((window as Window & { __JUCE__?: unknown }).__JUCE__)
 export async function readSnapshot(): Promise<Snapshot> {
   return nativeAvailable() ? await getNativeFunction('getSnapshot')() as Snapshot : demo
+}
+export async function setMixerMetering(enabled: boolean): Promise<boolean> {
+  return nativeAvailable() ? Boolean(await getNativeFunction('setMixerMetering')({ schemaVersion: 1, enabled })) : false
 }
 export async function readWaveform(pad: number, level: number): Promise<Waveform | null> {
   return nativeAvailable() ? await getNativeFunction('getWaveform')({ schemaVersion: 6, pad, level }) as Waveform | null : null

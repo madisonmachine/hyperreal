@@ -57,6 +57,7 @@ public:
         LfoSettings lfo;
     };
     using PlaybackSettings = std::array<PadPlaybackSettings, padCount>;
+    struct PadMeter { float peak = 0.0f; float meanSquare = 0.0f; };
     struct Edit
     {
         int startFrame = 0;
@@ -69,13 +70,15 @@ public:
     SampleEngine();
     ~SampleEngine();
 
-    void prepare (double hostSampleRate) noexcept;
+    void prepare (double hostSampleRate, int maximumBlockSize = 512);
     void process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi) noexcept;
     void process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
                   const PlaybackSettings& settings) noexcept;
     void process (juce::AudioBuffer<float>& output, const juce::MidiBuffer& midi,
                   const PlaybackSettings& settings,
-                  const std::array<int, padCount>& outputOffsets) noexcept;
+                  const std::array<int, padCount>& outputOffsets, bool meterPads = false) noexcept;
+    const std::array<PadMeter, padCount>& getPadBlockMeters() const noexcept { return padBlockMeters; }
+    bool padBlockMetersAvailable() const noexcept { return meterActive; }
     void requestLoad (int pad, juce::File file);
     void requestLoadData (int pad, juce::String name, juce::MemoryBlock data);
     void requestLoad (juce::File file) { requestLoad (0, std::move (file)); }
@@ -230,6 +233,10 @@ private:
     std::array<float, padCount> mixRightCurrent {};
     std::array<float, padCount> mixLeftTarget {};
     std::array<float, padCount> mixRightTarget {};
+    std::vector<float> meterScratch; // Allocated in prepare, never on the audio callback.
+    std::array<PadMeter, padCount> padBlockMeters {};
+    int meterCapacity = 0;
+    bool meterActive = false;
     juce::uint64 nextSequence = 1;
     double hostRate = 44100.0;
 };

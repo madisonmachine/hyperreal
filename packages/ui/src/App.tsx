@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { audition, cancelLoad, chooseSample, clearPad, copyPad, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
+import { audition, cancelLoad, chooseSample, clearPad, copyPad, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setMixerMetering, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
 import WaveformEditor from './WaveformEditor'
 import AmplitudeEditor from './AmplitudeEditor'
 import FilterEditor from './FilterEditor'
 import LfoEditor from './LfoEditor'
 import MixerEditor from './MixerEditor'
+import PadContextMixer from './PadContextMixer'
 
 const initial: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true
+    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
   })),
   sampleName: '', status: 'empty', message: '', durationSeconds: 0,
   sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
@@ -32,6 +33,10 @@ export default function App() {
   const [context, setContext] = useState<{ pad: number; x: number; y: number } | null>(null)
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
   const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
+  useEffect(() => {
+    void setMixerMetering(activeTab === 'mixer')
+    return () => { void setMixerMetering(false) }
+  }, [activeTab])
   const [auditionFlash, setAuditionFlash] = useState<number | null>(null)
   const auditionTimer = useRef<number | undefined>(undefined)
   const [operationError, setOperationError] = useState('')
@@ -64,7 +69,7 @@ export default function App() {
       } finally { inFlight = false }
     }
     void refresh()
-    const timer = window.setInterval(() => void refresh(), activeTab === 'waveform' ? 50 : 250)
+    const timer = window.setInterval(() => void refresh(), activeTab === 'waveform' ? 50 : activeTab === 'mixer' ? 40 : 250)
     return () => { alive = false; window.clearInterval(timer); window.clearTimeout(auditionTimer.current) }
   }, [activeTab])
 
@@ -199,7 +204,7 @@ export default function App() {
       </label></div>
     {context && <>
       <div className="context-dismiss" onClick={() => { setContext(null); setPending(null) }} />
-      <div className="pad-context" role="menu" aria-label={'Pad '+(context.pad+1)+' options'} style={{ left: Math.min(context.x, window.innerWidth - 210), top: Math.min(context.y, window.innerHeight - 270) }}>
+      <div className="pad-context" role="menu" aria-label={'Pad '+(context.pad+1)+' options'} style={{ left: Math.max(8, Math.min(context.x, window.innerWidth - 210)), top: Math.max(8, Math.min(context.y, window.innerHeight - 520)) }}>
         <strong>PAD {String(context.pad+1).padStart(2,'0')}</strong>
         {pending ? <>
           <p>CONFIRM {pending.kind.toUpperCase()} PAD {String(pending.pad+1).padStart(2,'0')}{pending.otherPad !== undefined ? ' WITH '+String(pending.otherPad+1).padStart(2,'0') : ''}?</p>
@@ -207,6 +212,7 @@ export default function App() {
           <button onClick={() => setPending(null)}>CANCEL</button>
         </> : <>
           <button onClick={() => { void chooseSample(context.pad); setContext(null) }}>LOAD SAMPLE</button>
+          <PadContextMixer key={context.pad} snapshot={snapshot} pad={context.pad} />
           <label>OUTPUT <select value={snapshot.pads[context.pad].output}
             onChange={event => changeOutput(context.pad, Number(event.target.value))}>
             <option value={0}>MAIN</option>
