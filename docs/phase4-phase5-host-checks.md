@@ -1,6 +1,6 @@
 # Combined Phase 4 and Phase 5 Cubase checks
 
-The Phase 5 `0.5.0` VST3 was installed in the per-user VST3 folder on 15 November 2026. This checklist records the host behavior still needed before Phase 4 and Phase 5 sign-off. Use a copy of the saved `hyperreal-test` Cubase project so exploratory edits do not alter the original. Test media are in `build/manual-test`.
+The Phase 5 `0.5.0` VST3 was updated in the per-user VST3 folder on 22 November 2026. This checklist records the host behavior still needed before Phase 4 and Phase 5 sign-off. Use a copy of the saved `hyperreal-test` Cubase project so exploratory edits do not alter the original. Test media are in `build/manual-test`.
 
 ## 1. Load and recall baseline
 
@@ -31,6 +31,7 @@ The Phase 5 `0.5.0` VST3 was installed in the per-user VST3 folder on 15 Novembe
 ## 5. Host automation, persistence and sustained use (Phase 5)
 
 - In Cubase, automate representative amplitude attack, filter cutoff/Q, and LFO rate/depth parameters. Use Write/Read or an automation lane, then play the recorded automation. Confirm the custom editor visibly follows the host values and sound changes smoothly. Drag each control continuously for several seconds and check that the displayed value does not jump back or stick at an earlier value.
+- During a rotary drag, press and release Shift without releasing the pointer; the value should continue from its current position without a jump. Focus envelope time, filter cutoff and LFO rate controls. Check arrow keys, Shift+arrows, Page Up/Down, Home and End; each arrow press should move the displayed value, including near the low end of the logarithmic controls.
 - Save, close and reopen the project. Confirm samples, Phase 4 edits, envelope/filter/LFO settings and automation all return with the same sound.
 - Play repeated MIDI triggers for a longer session and leave the editor open for several minutes. Check for silence after notes end, freezes, audio dropouts, UI lag and unexpected CPU growth. A focused real-time render or offline bounce can supplement this check if Cubase permits it; compare its duration and sound with live playback.
 

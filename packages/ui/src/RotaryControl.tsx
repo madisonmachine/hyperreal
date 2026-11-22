@@ -43,7 +43,9 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
   const pointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!drag.current || drag.current.pointer !== event.pointerId) return
     const sensitivity = event.shiftKey ? 0.00012 : 0.005
-    commit(fromPosition(drag.current.position + (drag.current.y - event.clientY) * sensitivity))
+    const position = clamp(drag.current.position + (drag.current.y - event.clientY) * sensitivity, 0, 1)
+    drag.current = { ...drag.current, y: event.clientY, position }
+    commit(fromPosition(position))
   }
   const pointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     if (drag.current?.pointer !== event.pointerId) return
@@ -53,13 +55,20 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
   }
   const keyboard = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return
-    const increment = step > 0 ? step : (safeMax - safeMin) / 100
-    const amount = event.shiftKey ? increment * 10 : increment
+    const discrete = step >= 1 && safeMax - safeMin <= 4
+    const increment = discrete ? step : event.shiftKey ? 0.001 : 0.01
+    const move = (direction: number) => {
+      if (discrete) return value + direction * step
+      const proposed = fromPosition(toPosition(value) + direction * increment)
+      return Math.abs(proposed - value) < step * 0.5 ? value + direction * step : proposed
+    }
     let next: number | null = null
-    if (event.key === 'ArrowUp' || event.key === 'ArrowRight') next = value + amount
-    if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') next = value - amount
-    if (event.key === 'PageUp') next = value + increment * 10
-    if (event.key === 'PageDown') next = value - increment * 10
+    if (event.key === 'ArrowUp' || event.key === 'ArrowRight')
+      next = move(1)
+    if (event.key === 'ArrowDown' || event.key === 'ArrowLeft')
+      next = move(-1)
+    if (event.key === 'PageUp') next = discrete ? value + step : fromPosition(toPosition(value) + 0.1)
+    if (event.key === 'PageDown') next = discrete ? value - step : fromPosition(toPosition(value) - 0.1)
     if (event.key === 'Home') next = safeMin
     if (event.key === 'End') next = safeMax
     if (next !== null) { event.preventDefault(); commit(next) }
