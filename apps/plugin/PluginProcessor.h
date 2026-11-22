@@ -60,6 +60,7 @@ public:
     bool clearPad (int pad);
 
 private:
+    static BusesProperties createOutputBuses();
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     bool setPadDiscreteParameter (const juce::var& command, const char* name,

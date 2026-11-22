@@ -53,6 +53,23 @@ int main()
     }
 
     HyperrealAudioProcessor original;
+    if (original.getBusCount (false) != 17
+        || original.getBus (false, 0)->getName() != "Main")
+    {
+        std::cerr << "Expected main and 16 optional stereo output buses\n";
+        return 1;
+    }
+    for (int pad = 0; pad < SampleEngine::padCount; ++pad)
+    {
+        const auto* bus = original.getBus (false, pad + 1);
+        if (bus == nullptr
+            || bus->getName() != juce::String::formatted ("Pad %02d", pad + 1)
+            || bus->isEnabled())
+        {
+            std::cerr << "Pad output bus contract mismatch\n";
+            return 1;
+        }
+    }
     original.prepareToPlay (44100.0, 128);
     original.requestSampleLoad (file);
     if (! waitForReady (original))

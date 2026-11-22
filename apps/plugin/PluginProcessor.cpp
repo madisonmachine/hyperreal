@@ -31,10 +31,21 @@ juce::AudioParameterFloatAttributes displayAs (const char* unit, int decimals)
             return text.getFloatValue();
         });
 }
+
+}
+
+HyperrealAudioProcessor::BusesProperties HyperrealAudioProcessor::createOutputBuses()
+{
+    auto buses = BusesProperties().withOutput (
+        "Main", juce::AudioChannelSet::stereo(), true);
+    for (int pad = 1; pad <= padCount; ++pad)
+        buses = buses.withOutput (juce::String::formatted ("Pad %02d", pad),
+                                  juce::AudioChannelSet::stereo(), false);
+    return buses;
 }
 
 HyperrealAudioProcessor::HyperrealAudioProcessor()
-    : AudioProcessor (BusesProperties().withOutput ("Main", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (createOutputBuses()),
       parameters (*this, nullptr, "HYPERREAL_STATE", createParameterLayout())
 {
     for (int pad = 0; pad < padCount; ++pad)
@@ -697,7 +708,16 @@ void HyperrealAudioProcessor::setStateInformation (const void* data, int size)
 
 bool HyperrealAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-    return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
+    if (! layouts.inputBuses.isEmpty()
+        || layouts.outputBuses.size() != padCount + 1
+        || layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+        return false;
+
+    for (int bus = 1; bus <= padCount; ++bus)
+        if (layouts.getChannelSet (false, bus) != juce::AudioChannelSet::disabled()
+            && layouts.getChannelSet (false, bus) != juce::AudioChannelSet::stereo())
+            return false;
+    return true;
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout HyperrealAudioProcessor::createParameterLayout()

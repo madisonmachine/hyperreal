@@ -1,6 +1,6 @@
 # HYPERREAL
 
-HYPERREAL is a 16-pad drum sampler VST3. Phase 5 shaping implementation is complete locally, with per-pad amplitude and filter envelopes, per-voice filters and LFO modulation. The instrument also has native sample loading, a bounded voice engine, non-destructive waveform editing, tuning, and a locally bundled React interface. Phase 4 and 5 Cubase and listening checks are deferred to the entry gate before Phase 9 work; host acceptance is still open.
+HYPERREAL is a 16-pad drum sampler VST3. Phase 6 development has begun with optional stereo output buses; the mixer and pad routing are still in progress. Phase 5 shaping implementation is complete locally, with per-pad amplitude and filter envelopes, per-voice filters and LFO modulation. The instrument also has native sample loading, a bounded voice engine, non-destructive waveform editing, tuning, and a locally bundled React interface. Phase 4 and 5 Cubase and listening checks are deferred to the entry gate before Phase 9 work; host acceptance is still open.
 
 The [product brief](brief.docx) defines functionality, the [design brief](design-brief.txt) defines the retro local interface, and the [development plan](plan.docx) defines phase order. Dated entries live in [changelogs](changelogs).
 
@@ -30,4 +30,4 @@ The compiled VST3 and standalone app appear under `build/windows-x64/HYPERREAL_a
 - DAW project state embeds all 16 decoded samples and their settings without source paths. Supported earlier state versions remain readable.
 - The interface is bundled locally and remains separate from audio processing.
 
-See [Phase 5 development](docs/phase5-development.md) for the implemented slice and remaining shaping work, and [Phase 4 development](docs/phase4-development.md) for deferred Cubase checks. The clean disconnected-machine check from [Phase 2](docs/phase2-slice.md) remains open. Kit persistence, multi-output routing and final retro visuals are later phases.
+See [Phase 6 development](docs/phase6-development.md) for the mixer and output-bus work, [Phase 5 development](docs/phase5-development.md) for shaping, and [Phase 4 development](docs/phase4-development.md) for deferred Cubase checks. The clean disconnected-machine check from [Phase 2](docs/phase2-slice.md) remains open. Kit persistence and final retro visuals are later phases.
