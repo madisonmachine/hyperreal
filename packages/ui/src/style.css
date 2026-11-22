@@ -125,3 +125,20 @@ header{margin-bottom:11px}
 .pad-toggle.solo.is-on{background:#c38b3c;border-color:#f0c784;color:#18130b;box-shadow:0 0 5px #d7a95a}
 .pad-toggle:focus-visible{outline:2px solid #ffd18b;outline-offset:1px}
 @media(max-width:700px){.pad-settings{gap:8px 12px;padding:8px}.pad-toggles{top:4px;right:4px;gap:1px}.pad-toggle{width:15px;height:14px;font-size:9px;line-height:12px}.pad-cell .pad>span:first-child{max-width:calc(100% - 32px);font-size:8px}}
+
+/* The mixer keeps all 16 strips in one horizontal track inside the display. */
+.mixer-editor{padding:9px;min-width:max-content;height:100%;box-sizing:border-box}
+.mixer-strips{display:flex;align-items:stretch;gap:6px;height:100%}
+.mixer-strip{display:flex;flex-direction:column;gap:5px;width:108px;min-width:108px;padding:7px;box-sizing:border-box;background:#101710;border:1px solid #5d684f;color:#e8e2d4;font:10px PixelifySans,Consolas,monospace}
+.mixer-strip strong{color:#f4ce8b;font-size:12px;letter-spacing:.05em}
+.mixer-strip small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a9b69a;font-size:9px;min-height:12px}
+.mixer-strip label{display:flex;flex-direction:column;gap:2px;color:#c4d4ae}
+.mixer-strip label output{align-self:flex-end;color:#f7deb5}
+.mixer-strip input[type=range]{width:100%;margin:1px 0 3px;accent-color:#d7a56d}
+.mixer-strip-flags{display:flex;gap:5px}
+.mixer-strip-flags button{flex:1;height:19px;background:#232a20;border:1px solid #66705e;color:#cbd6bb;cursor:pointer}
+.mixer-strip-flags button.is-on{background:#b87f43;color:#17130c;border-color:#e2b278}
+.mixer-strip select{width:100%;padding:2px;background:#172016;border:1px solid #677759;color:#f3dfb6;font:inherit}
+.mixer-strip .mixer-inactive{color:#f1a17b}
+.mixer-master{border-color:#b98950;background:#192018}
+.mixer-master-levels{display:flex;flex-direction:column;gap:4px;margin-top:auto;color:#f0bc77}

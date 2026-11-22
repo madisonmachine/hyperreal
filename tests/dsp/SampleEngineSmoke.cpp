@@ -316,13 +316,40 @@ int main()
     restored.prepare (44100.0);
     midi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
     restored.process (audio, midi, settings);
-    if (! near (audio.getSample (0, 0), 0.3f))
+    const auto initialLevelSample = audio.getSample (0, 0);
+    midi.clear();
+    for (int block = 0; block < 15; ++block)
+        restored.process (audio, midi, settings);
+    if (initialLevelSample < 0.5f || ! near (audio.getSample (0, 0), 0.3f))
     {
-        std::cerr << "Per-pad level did not affect rendered audio\n";
+        std::cerr << "Per-pad level did not converge smoothly\n";
         return 17;
     }
 
     settings[0].level = 1.0f;
+    settings[0].pan = -1.0f;
+    restored.prepare (44100.0);
+    midi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
+    restored.process (audio, midi, settings);
+    midi.clear();
+    for (int block = 0; block < 14; ++block)
+        restored.process (audio, midi, settings);
+    const auto leftOnly = audio.getSample (0, 0);
+    const auto rightBeforeChange = audio.getSample (1, 0);
+    settings[0].pan = 1.0f;
+    restored.process (audio, midi, settings);
+    const auto leftAfterChange = audio.getSample (0, 0);
+    for (int block = 0; block < 14; ++block)
+        restored.process (audio, midi, settings);
+    if (leftOnly < 0.7f || std::abs (rightBeforeChange) > 0.05f
+        || leftAfterChange < 0.7f || std::abs (audio.getSample (0, 0)) > 0.05f
+        || audio.getSample (1, 0) < 0.7f)
+    {
+        std::cerr << "Per-pad pan did not move smoothly between stereo sides\n";
+        return 85;
+    }
+
+    settings[0].pan = 0.0f;
     settings[0].muted = true;
     restored.prepare (44100.0);
     midi.clear();

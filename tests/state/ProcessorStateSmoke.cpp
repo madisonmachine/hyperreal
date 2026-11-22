@@ -119,13 +119,22 @@ int main()
                   << "\n";
         return 1;
     }
+    auto* panCommand = new juce::DynamicObject();
+    panCommand->setProperty ("schemaVersion", 12);
+    panCommand->setProperty ("pad", 0);
+    panCommand->setProperty ("field", "pan");
+    panCommand->setProperty ("value", 0.6);
+    juce::var panValue (panCommand);
+    if (! routed.setPadMixer (panValue))
+        return 1;
     juce::MemoryBlock routedState;
     routed.getStateInformation (routedState);
     HyperrealAudioProcessor routedRecall;
     routedRecall.setStateInformation (routedState.getData(), static_cast<int> (routedState.getSize()));
-    if (static_cast<int> (routedRecall.getSnapshot().getProperty ("padOutput", -1)) != 1)
+    if (static_cast<int> (routedRecall.getSnapshot().getProperty ("padOutput", -1)) != 1
+        || std::abs (static_cast<double> (routedRecall.getSnapshot().getProperty ("padPan", -2.0)) - 0.6) > 0.01)
     {
-        std::cerr << "Pad output assignment was not recalled\n";
+        std::cerr << "Pad output or pan was not recalled\n";
         return 1;
     }
     juce::MemoryInputStream routedReader (routedState.getData(), routedState.getSize(), false);
@@ -137,7 +146,8 @@ int main()
         routedParameterBytes.getData(), routedParameterBytes.getSize());
     phase10Parameters.setProperty ("schema_version", 10, nullptr);
     for (int child = phase10Parameters.getNumChildren() - 1; child >= 0; --child)
-        if (phase10Parameters.getChild (child).getProperty ("id").toString().contains (".output."))
+        if (phase10Parameters.getChild (child).getProperty ("id").toString().contains (".output.")
+            || phase10Parameters.getChild (child).getProperty ("id").toString().contains (".pan."))
             phase10Parameters.removeChild (child, nullptr);
     juce::MemoryBlock phase10ParameterBytes;
     {
@@ -158,12 +168,44 @@ int main()
     phase10Recall.setPadOutput (routeValue);
     phase10Recall.setStateInformation (phase10State.getData(), static_cast<int> (phase10State.getSize()));
     if (static_cast<int> (phase10Recall.getSnapshot().getProperty ("padOutput", -1)) != 0
+        || std::abs (static_cast<double> (phase10Recall.getSnapshot().getProperty ("padPan", -2.0))) > 0.01
         || phase10Recall.getSnapshot().getProperty ("status", {}).toString() != "ready")
     {
         std::cerr << "HR10 migration did not restore sample and default output to Main: output "
                   << static_cast<int> (phase10Recall.getSnapshot().getProperty ("padOutput", -1))
                   << ", status " << phase10Recall.getSnapshot().getProperty ("status", {}).toString()
                   << "\n";
+        return 1;
+    }
+    auto phase11Parameters = juce::ValueTree::readFromData (
+        routedParameterBytes.getData(), routedParameterBytes.getSize());
+    phase11Parameters.setProperty ("schema_version", 11, nullptr);
+    for (int child = phase11Parameters.getNumChildren() - 1; child >= 0; --child)
+        if (phase11Parameters.getChild (child).getProperty ("id").toString().contains (".pan."))
+            phase11Parameters.removeChild (child, nullptr);
+    juce::MemoryBlock phase11ParameterBytes;
+    {
+        juce::MemoryOutputStream writer (phase11ParameterBytes, false);
+        phase11Parameters.writeToStream (writer);
+    }
+    juce::MemoryBlock phase11State;
+    {
+        juce::MemoryOutputStream writer (phase11State, false);
+        writer.write ("HR11", 4);
+        writer.writeInt (11);
+        writer.writeInt (static_cast<int> (phase11ParameterBytes.getSize()));
+        writer.write (phase11ParameterBytes.getData(), phase11ParameterBytes.getSize());
+        writer.write (static_cast<const char*> (routedState.getData()) + routedReader.getPosition(),
+                      routedReader.getNumBytesRemaining());
+    }
+    HyperrealAudioProcessor phase11Recall;
+    phase11Recall.setPadMixer (panValue);
+    phase11Recall.setStateInformation (phase11State.getData(), static_cast<int> (phase11State.getSize()));
+    if (static_cast<int> (phase11Recall.getSnapshot().getProperty ("padOutput", -1)) != 1
+        || std::abs (static_cast<double> (phase11Recall.getSnapshot().getProperty ("padPan", -2.0))) > 0.01
+        || phase11Recall.getSnapshot().getProperty ("status", {}).toString() != "ready")
+    {
+        std::cerr << "HR11 migration did not retain output and centre pan\n";
         return 1;
     }
     routedLayout.outputBuses.set (1, juce::AudioChannelSet::disabled());
@@ -184,8 +226,10 @@ int main()
     }
     if (! routed.copyPad (0) || ! routed.pastePad (1) || ! routed.selectPad (1)
         || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 1
+        || std::abs (static_cast<double> (routed.getSnapshot().getProperty ("padPan", -2.0)) - 0.6) > 0.01
         || ! routed.clearPad (1)
-        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 0)
+        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 0
+        || std::abs (static_cast<double> (routed.getSnapshot().getProperty ("padPan", -2.0))) > 0.01)
     {
         std::cerr << "Copy, paste or clear did not preserve output assignment\n";
         return 1;
@@ -195,8 +239,10 @@ int main()
     if (! routed.setPadOutput (routeValue) || ! routed.swapPads (0, 2)
         || ! routed.selectPad (0)
         || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 2
+        || std::abs (static_cast<double> (routed.getSnapshot().getProperty ("padPan", -2.0))) > 0.01
         || ! routed.selectPad (2)
-        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 1)
+        || static_cast<int> (routed.getSnapshot().getProperty ("padOutput", -1)) != 1
+        || std::abs (static_cast<double> (routed.getSnapshot().getProperty ("padPan", -2.0)) - 0.6) > 0.01)
     {
         std::cerr << "Pad swap did not exchange output assignments\n";
         return 1;

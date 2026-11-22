@@ -7,9 +7,10 @@
 
 namespace
 {
-constexpr int stateSchemaVersion = 11;
+constexpr int stateSchemaVersion = 12;
 constexpr int padCount = 16;
-constexpr char stateMagic[] = { 'H', 'R', '1', '1' };
+constexpr char stateMagic[] = { 'H', 'R', '1', '2' };
+constexpr char phase11Magic[] = { 'H', 'R', '1', '1' };
 constexpr char phase10Magic[] = { 'H', 'R', '1', '0' };
 constexpr char phase9Magic[] = { 'H', 'R', 'P', '9' };
 constexpr char phase8Magic[] = { 'H', 'R', 'P', '8' };
@@ -56,6 +57,8 @@ HyperrealAudioProcessor::HyperrealAudioProcessor()
             juce::String::formatted ("pad.%02d.level.v1", number));
         padOutputParameters[pad] = parameters.getRawParameterValue (
             juce::String::formatted ("pad.%02d.output.v1", number));
+        padPanParameters[pad] = parameters.getRawParameterValue (
+            juce::String::formatted ("pad.%02d.pan.v1", number));
         padModeParameters[pad] = parameters.getRawParameterValue (
             juce::String::formatted ("pad.%02d.mode.v1", number));
         padChokeParameters[pad] = parameters.getRawParameterValue (
@@ -129,6 +132,7 @@ void HyperrealAudioProcessor::processBlock (juce::AudioBuffer<float>& audio, juc
     for (int pad = 0; pad < padCount; ++pad)
     {
         playback[pad].level = padLevelParameters[pad]->load();
+        playback[pad].pan = padPanParameters[pad]->load();
         playback[pad].gated = padModeParameters[pad]->load() >= 0.5f;
         playback[pad].chokeGroup = static_cast<int> (padChokeParameters[pad]->load());
         playback[pad].muted = padMuteParameters[pad]->load() >= 0.5f;
@@ -247,6 +251,7 @@ juce::var HyperrealAudioProcessor::getSnapshot() const
     const auto pad = selectedPad.load();
     snapshot.getDynamicObject()->setProperty ("padLevel", padLevelParameters[pad]->load());
     snapshot.getDynamicObject()->setProperty ("padOutput", static_cast<int> (padOutputParameters[pad]->load()));
+    snapshot.getDynamicObject()->setProperty ("padPan", padPanParameters[pad]->load());
     snapshot.getDynamicObject()->setProperty ("padMode", static_cast<int> (padModeParameters[pad]->load()));
     snapshot.getDynamicObject()->setProperty ("chokeGroup", static_cast<int> (padChokeParameters[pad]->load()));
     snapshot.getDynamicObject()->setProperty ("muted", padMuteParameters[pad]->load() >= 0.5f);
@@ -278,6 +283,8 @@ juce::var HyperrealAudioProcessor::getSnapshot() const
                 item->setProperty ("muted", padMuteParameters[index]->load() >= 0.5f);
                 item->setProperty ("solo", padSoloParameters[index]->load() >= 0.5f);
                 item->setProperty ("output", static_cast<int> (padOutputParameters[index]->load()));
+                item->setProperty ("level", padLevelParameters[index]->load());
+                item->setProperty ("pan", padPanParameters[index]->load());
                 const auto bus = static_cast<int> (padOutputParameters[index]->load());
                 item->setProperty ("outputActive", bus == 0 || (bus <= padCount
                     && getChannelCountOfBus (false, bus) == 2));
@@ -350,6 +357,39 @@ bool HyperrealAudioProcessor::setPadVelocityCurve (const juce::var& command)
 bool HyperrealAudioProcessor::setPadOutput (const juce::var& command)
 {
     return setPadDiscreteParameter (command, "output", padCount, 0, 11);
+}
+bool HyperrealAudioProcessor::setPadMixer (const juce::var& command)
+{
+    if (! command.isObject()
+        || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 12)
+        return false;
+    const auto padValue = command.getProperty ("pad", {});
+    const auto fieldValue = command.getProperty ("field", {});
+    const auto parameterValue = command.getProperty ("value", {});
+    const auto numeric = [] (const juce::var& value)
+    {
+        return value.isInt() || value.isInt64() || value.isDouble();
+    };
+    if (! numeric (padValue) || ! fieldValue.isString() || ! numeric (parameterValue))
+        return false;
+    const auto pad = static_cast<double> (padValue);
+    const auto value = static_cast<double> (parameterValue);
+    const auto field = fieldValue.toString();
+    if (! std::isfinite (pad) || std::trunc (pad) != pad
+        || pad < 0.0 || pad >= padCount || ! std::isfinite (value)
+        || (field != "level" && field != "pan")
+        || value < (field == "pan" ? -1.0 : 0.0) || value > 1.0)
+        return false;
+    const auto id = juce::String::formatted ("pad.%02d.", static_cast<int> (pad) + 1)
+                    + field + ".v1";
+    if (auto* parameter = parameters.getParameter (id))
+    {
+        parameter->beginChangeGesture();
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (static_cast<float> (value)));
+        parameter->endChangeGesture();
+        return true;
+    }
+    return false;
 }
 bool HyperrealAudioProcessor::setPadCoarseTune (const juce::var& command)
 {
@@ -531,7 +571,7 @@ bool HyperrealAudioProcessor::setPadEdit (const juce::var& command)
                                       static_cast<bool> (reverse) },
                               static_cast<juce::int64> (revisionNumber));
 }
-std::array<float, 27> HyperrealAudioProcessor::readPadSettings (int pad) const
+std::array<float, 28> HyperrealAudioProcessor::readPadSettings (int pad) const
 {
     return { padLevelParameters[pad]->load(), padModeParameters[pad]->load(),
              padChokeParameters[pad]->load(), padMuteParameters[pad]->load(),
@@ -546,18 +586,19 @@ std::array<float, 27> HyperrealAudioProcessor::readPadSettings (int pad) const
              padFilterParameters[pad][6]->load(), padFilterParameters[pad][7]->load(),
              padLfoParameters[pad][0]->load(), padLfoParameters[pad][1]->load(),
              padLfoParameters[pad][2]->load(), padLfoParameters[pad][3]->load(),
-             padLfoParameters[pad][4]->load(), padOutputParameters[pad]->load() };
+             padLfoParameters[pad][4]->load(), padOutputParameters[pad]->load(),
+             padPanParameters[pad]->load() };
 }
 
-void HyperrealAudioProcessor::applyPadSettings (int pad, const std::array<float, 27>& values)
+void HyperrealAudioProcessor::applyPadSettings (int pad, const std::array<float, 28>& values)
 {
     constexpr const char* names[] { "level", "mode", "choke", "mute", "solo", "voices", "velocity", "coarse", "fine",
                                     "amp.attack", "amp.decay", "amp.sustain", "amp.release",
                                     "filter.mode", "filter.cutoff", "filter.resonance", "filter.depth",
                                     "filter.attack", "filter.decay", "filter.sustain", "filter.release",
                                     "lfo.destination", "lfo.shape", "lfo.rate", "lfo.depth", "lfo.phase",
-                                    "output" };
-    for (int index = 0; index < 27; ++index)
+                                    "output", "pan" };
+    for (int index = 0; index < 28; ++index)
     {
         const auto id = juce::String::formatted ("pad.%02d.", pad + 1) + names[index] + ".v1";
         if (auto* parameter = parameters.getParameter (id))
@@ -606,7 +647,7 @@ bool HyperrealAudioProcessor::clearPad (int pad)
     applyPadSettings (pad, { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.0f, 0.0f,
                              0.0f, 0.0f, 1.0f, 0.0f,
                              0.0f, 20000.0f, 0.707f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-                             0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f });
+                             0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f });
     return true;
 }
 bool HyperrealAudioProcessor::setPadDiscreteParameter (const juce::var& command,
@@ -682,9 +723,14 @@ void HyperrealAudioProcessor::setStateInformation (const void* data, int size)
     {
         parameters.replaceState (legacy);
         for (int pad = 0; pad < padCount; ++pad)
+        {
             if (auto* output = parameters.getParameter (
                     juce::String::formatted ("pad.%02d.output.v1", pad + 1)))
                 output->setValueNotifyingHost (0.0f);
+            if (auto* pan = parameters.getParameter (
+                    juce::String::formatted ("pad.%02d.pan.v1", pad + 1)))
+                pan->setValueNotifyingHost (pan->convertTo0to1 (0.0f));
+        }
         return;
     }
 
@@ -694,8 +740,10 @@ void HyperrealAudioProcessor::setStateInformation (const void* data, int size)
         return;
 
     const auto version = input.readInt();
-    const auto phase11 = std::memcmp (magic, stateMagic, sizeof (magic)) == 0
+    const auto phase12 = std::memcmp (magic, stateMagic, sizeof (magic)) == 0
                         && version == stateSchemaVersion;
+    const auto phase11 = std::memcmp (magic, phase11Magic, sizeof (magic)) == 0
+                        && version == 11;
     const auto phase10 = std::memcmp (magic, phase10Magic, sizeof (magic)) == 0
                         && version == 10;
     const auto phase9 = std::memcmp (magic, phase9Magic, sizeof (magic)) == 0
@@ -714,7 +762,7 @@ void HyperrealAudioProcessor::setStateInformation (const void* data, int size)
                         && version == 3;
     const auto phase2 = std::memcmp (magic, phase2Magic, sizeof (magic)) == 0
                         && version == 2;
-    if (! phase11 && ! phase10 && ! phase9 && ! phase8 && ! phase7 && ! phase6 && ! phase5 && ! phase4 && ! phase3 && ! phase2)
+    if (! phase12 && ! phase11 && ! phase10 && ! phase9 && ! phase8 && ! phase7 && ! phase6 && ! phase5 && ! phase4 && ! phase3 && ! phase2)
         return;
 
     const auto parameterSize = input.readInt();
@@ -729,17 +777,23 @@ void HyperrealAudioProcessor::setStateInformation (const void* data, int size)
     const auto snapshot = juce::ValueTree::readFromData (parameterBytes.getData(), parameterBytes.getSize());
     if (! snapshot.hasType ("HYPERREAL_STATE")
         || static_cast<int> (snapshot.getProperty ("schema_version", 0)) != version
-        || ! ((phase11 || phase10 || phase9 || phase8 || phase7 || phase6 || phase5 || phase4 || phase3)
-                  ? engine.restoreSampleState (input, phase11 || phase10 || phase9 || phase8 || phase7)
+        || ! ((phase12 || phase11 || phase10 || phase9 || phase8 || phase7 || phase6 || phase5 || phase4 || phase3)
+                  ? engine.restoreSampleState (input, phase12 || phase11 || phase10 || phase9 || phase8 || phase7)
                                : engine.restorePhase2SampleState (input)))
         return;
 
     parameters.replaceState (snapshot);
-    if (! phase11)
-        for (int pad = 0; pad < padCount; ++pad)
+    for (int pad = 0; pad < padCount; ++pad)
+    {
+        if (! phase12 && ! phase11)
             if (auto* output = parameters.getParameter (
                     juce::String::formatted ("pad.%02d.output.v1", pad + 1)))
                 output->setValueNotifyingHost (0.0f);
+        if (! phase12)
+            if (auto* pan = parameters.getParameter (
+                    juce::String::formatted ("pad.%02d.pan.v1", pad + 1)))
+                pan->setValueNotifyingHost (pan->convertTo0to1 (0.0f));
+    }
 }
 
 bool HyperrealAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -779,6 +833,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout HyperrealAudioProcessor::cre
         layout.push_back (std::make_unique<juce::AudioParameterChoice> (
             juce::ParameterID { juce::String::formatted ("pad.%02d.output.v1", pad), 1 },
             juce::String::formatted ("Pad %02d output", pad), outputNames, 0));
+
+    for (int pad = 1; pad <= padCount; ++pad)
+        layout.push_back (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { juce::String::formatted ("pad.%02d.pan.v1", pad), 1 },
+            juce::String::formatted ("Pad %02d pan", pad),
+            juce::NormalisableRange<float> (-1.0f, 1.0f, 0.001f), 0.0f,
+            displayAs ("", 3)));
 
     for (int pad = 1; pad <= padCount; ++pad)
     {

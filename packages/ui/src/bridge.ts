@@ -1,6 +1,6 @@
 ﻿import { getNativeFunction } from '@juce-framework/webview'
 
-export type PadSnapshot = { index: number; midiNote: number; midiTriggerCount: number; midiActive?: boolean; status: 'empty'|'loading'|'ready'|'error'; sampleName: string; muted: boolean; solo: boolean; output: number; outputActive: boolean }
+export type PadSnapshot = { index: number; midiNote: number; midiTriggerCount: number; midiActive?: boolean; status: 'empty'|'loading'|'ready'|'error'; sampleName: string; muted: boolean; solo: boolean; level: number; pan: number; output: number; outputActive: boolean }
 export type Snapshot = {
   schemaVersion: number
   selectedPad: number
@@ -26,6 +26,7 @@ export type Snapshot = {
   masterClipRight: boolean
   padLevel: number
   padOutput: number
+  padPan: number
   padMode: number
   chokeGroup: number
   muted: boolean
@@ -57,14 +58,14 @@ export type Waveform = { schemaVersion: number; pad: number; level: number; samp
 const demo: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, output: 0, outputActive: true
+    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true
   })),
   sampleName: '', status: 'empty', message: 'Open the plugin to load a sample.',
   durationSeconds: 0, sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
   trimStart: 0, trimEnd: 0, fadeInFrames: 0, fadeOutFrames: 0,
   reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: 1,
   masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
-  padLevel: 1, padOutput: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
+  padLevel: 1, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
   clipboardReady: false, voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
   filterMode: 0, filterCutoff: 20000, filterResonance: 0.707, filterDepth: 0,
@@ -152,6 +153,9 @@ export async function setVelocityCurve(pad: number, value: number): Promise<void
 }
 export async function setPadOutput(pad: number, value: number): Promise<boolean> {
   return nativeAvailable() ? Boolean(await getNativeFunction('setPadOutput')({ schemaVersion: 11, pad, value })) : false
+}
+export async function setPadMixer(pad: number, field: 'level'|'pan', value: number): Promise<boolean> {
+  return nativeAvailable() ? Boolean(await getNativeFunction('setPadMixer')({ schemaVersion: 12, pad, field, value })) : false
 }
 export async function copyPad(pad: number): Promise<boolean> {
   return nativeAvailable() ? Boolean(await getNativeFunction('copyPad')({ schemaVersion: 4, pad })) : false

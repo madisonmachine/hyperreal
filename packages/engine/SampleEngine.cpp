@@ -30,6 +30,10 @@ SampleEngine::SampleEngine()
         playbackFrames[pad].store (-1);
         playbackSpeeds[pad].store (0.0f);
         freeLfoPhases[pad] = 0.0;
+        mixLeftCurrent[pad] = 1.0f;
+        mixRightCurrent[pad] = 1.0f;
+        mixLeftTarget[pad] = 1.0f;
+        mixRightTarget[pad] = 1.0f;
         status[pad] = "empty";
         message[pad] = "Load WAV, AIFF or FLAC to begin.";
     }
@@ -63,6 +67,10 @@ void SampleEngine::prepare (double hostSampleRate) noexcept
         playbackFrames[pad].store (-1);
         playbackSpeeds[pad].store (0.0f);
         freeLfoPhases[pad] = 0.0;
+        mixLeftCurrent[pad] = 1.0f;
+        mixRightCurrent[pad] = 1.0f;
+        mixLeftTarget[pad] = 1.0f;
+        mixRightTarget[pad] = 1.0f;
     }
     for (int voiceIndex = 0; voiceIndex < maxVoices; ++voiceIndex)
     {
@@ -464,7 +472,6 @@ void SampleEngine::renderVoice (Voice& playing, std::atomic<const Sample*>& poin
     if (playing.step <= 0.0)
         playing.step = baseStep;
     const auto stepSmoothing = std::min (1.0, 1.0 / (hostRate * 0.01));
-    const auto level = std::clamp (settings[playing.pad].level, 0.0f, 1.0f);
     const auto fadeInInverse = edit.fadeInFrames > 0 ? 1.0 / edit.fadeInFrames : 0.0;
     const auto fadeOutStart = regionFrames - 1 - edit.fadeOutFrames;
     const auto fadeOutInverse = edit.fadeOutFrames > 0 ? 1.0 / edit.fadeOutFrames : 0.0;
@@ -636,9 +643,16 @@ void SampleEngine::renderVoice (Voice& playing, std::atomic<const Sample*>& poin
             sampleLeft = filterChannel (sampleLeft, 0);
             sampleRight = filterChannel (sampleRight, 1);
         }
-        const auto voiceGain = playing.gain * level * envelopeGain * releaseGain * inGain * outGain;
-        left[frame] += sampleLeft * voiceGain;
-        right[frame] += sampleRight * voiceGain;
+        const auto voiceGain = playing.gain * envelopeGain * releaseGain * inGain * outGain;
+        const auto mixFraction = static_cast<float> (std::min (
+            1.0, (frame + 1) / (hostRate * 0.01)));
+        const auto pad = playing.pad;
+        const auto leftMix = mixLeftCurrent[pad]
+            + (mixLeftTarget[pad] - mixLeftCurrent[pad]) * mixFraction;
+        const auto rightMix = mixRightCurrent[pad]
+            + (mixRightTarget[pad] - mixRightCurrent[pad]) * mixFraction;
+        left[frame] += sampleLeft * voiceGain * leftMix;
+        right[frame] += sampleRight * voiceGain * rightMix;
         const auto targetStep = baseStep * (playing.lfo.destination == 1
                                                 ? playing.lfoPitchRatio : 1.0);
         if (std::abs (playing.step - targetStep) > 1.0e-7)
@@ -706,6 +720,16 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
 {
     callbackActive.store (true);
     output.clear();
+    for (int pad = 0; pad < padCount; ++pad)
+    {
+        const auto level = std::isfinite (settings[pad].level)
+            ? std::clamp (settings[pad].level, 0.0f, 1.0f) : 1.0f;
+        const auto pan = std::isfinite (settings[pad].pan)
+            ? std::clamp (settings[pad].pan, -1.0f, 1.0f) : 0.0f;
+        const auto angle = (pan + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
+        mixLeftTarget[pad] = level * std::cos (angle) * juce::MathConstants<float>::sqrt2;
+        mixRightTarget[pad] = level * std::sin (angle) * juce::MathConstants<float>::sqrt2;
+    }
     if (transportStopRequested.exchange (false))
         releaseAll();
 
@@ -764,6 +788,13 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
     }
 
     renderRange (output, cursor, output.getNumSamples(), settings, outputOffsets);
+    const auto mixFraction = static_cast<float> (std::min (
+        1.0, output.getNumSamples() / (hostRate * 0.01)));
+    for (int pad = 0; pad < padCount; ++pad)
+    {
+        mixLeftCurrent[pad] += (mixLeftTarget[pad] - mixLeftCurrent[pad]) * mixFraction;
+        mixRightCurrent[pad] += (mixRightTarget[pad] - mixRightCurrent[pad]) * mixFraction;
+    }
     std::array<const Voice*, padCount> latestVoices {};
     for (const auto& voice : voices)
         if (voice.sample != nullptr)

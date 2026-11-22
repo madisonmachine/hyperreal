@@ -45,6 +45,7 @@ public:
         bool gated = false;
         int chokeGroup = 0;
         float level = 1.0f;
+        float pan = 0.0f; // -1 left, 0 centre, +1 right.
         bool muted = false;
         bool solo = false;
         int voiceLimit = 4;
@@ -225,6 +226,10 @@ private:
     std::array<unsigned int, padCount> auditionSeen {};
     std::array<bool, padCount> audiblePads {};
     std::array<double, padCount> freeLfoPhases {};
+    std::array<float, padCount> mixLeftCurrent {};
+    std::array<float, padCount> mixRightCurrent {};
+    std::array<float, padCount> mixLeftTarget {};
+    std::array<float, padCount> mixRightTarget {};
     juce::uint64 nextSequence = 1;
     double hostRate = 44100.0;
 };

@@ -10,8 +10,8 @@ Each pad now has a stable `pad.NN.output.v1` host choice with Main as its defaul
 
 ## Signal-path decisions for the next slices
 
-Per-pad level and pan will be smoothed after voice summing, with a documented stereo pan law. Pad meter summaries will be published at a bounded UI rate. A dedicated mixer tab will show 16 strips and a master strip and use the same host parameters as the pad controls.
+Per-pad level and pan now use host parameters and a 10 ms block-continuous ramp applied equally to every voice of that pad. Pan uses equal-power cosine/sine gains, scaled so centre matches the prior unity level on both channels; hard left or right is about 3 dB louder on its remaining channel. The mixer tab has 16 strips and a master strip, with level, pan, mute, solo and output assignment. Its controls use the same host parameters as the pad context menu and grid toggles. Pad meter summaries remain to be added at a bounded UI rate.
 
 ## Checks and remaining work
 
-The Release UI and VST3 builds and both native CTest suites pass. The processor regressions verify 17 named buses and disabled defaults, exclusive audio on an enabled assigned bus, Main fallback when that bus is disabled, `HR11` assignment recall, and `HR10` migration to Main. Pluginval strictness 5 passes with editor and bus checks. Mixer gain/pan controls, pad meters, host setup guidance and two-DAW validation remain open. The host validation is scheduled for the Phase 9 entry pass by agreement; it is required before Phase 6 acceptance.
+The Release UI and VST3 builds and both native CTest suites pass. The processor regressions verify 17 named buses and disabled defaults, exclusive audio on an enabled assigned bus, Main fallback when that bus is disabled, output and pan recall, older-state migration and pad operations. Engine tests cover level convergence and continuous left-to-right pan movement. Pluginval strictness 5 passes with editor and bus checks. Pad meters, mixer visual inspection, host setup guidance and two-DAW validation remain open. The host validation is scheduled for the Phase 9 entry pass by agreement; it is required before Phase 6 acceptance.

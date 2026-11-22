@@ -49,6 +49,7 @@ public:
     bool setPadVoiceLimit (const juce::var& command);
     bool setPadVelocityCurve (const juce::var& command);
     bool setPadOutput (const juce::var& command);
+    bool setPadMixer (const juce::var& command);
     bool setPadEdit (const juce::var& command);
     bool setPadCoarseTune (const juce::var& command);
     bool setPadFineTune (const juce::var& command);
@@ -66,13 +67,14 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     bool setPadDiscreteParameter (const juce::var& command, const char* name,
                                   int maximum, int minimum = 0, int version = 3);
-    std::array<float, 27> readPadSettings (int pad) const;
-    void applyPadSettings (int pad, const std::array<float, 27>& values);
+    std::array<float, 28> readPadSettings (int pad) const;
+    void applyPadSettings (int pad, const std::array<float, 28>& values);
 
     juce::AudioProcessorValueTreeState parameters;
     SampleEngine engine;
     std::array<std::atomic<float>*, SampleEngine::padCount> padLevelParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padOutputParameters {};
+    std::array<std::atomic<float>*, SampleEngine::padCount> padPanParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padModeParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padChokeParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padMuteParameters {};
@@ -84,11 +86,11 @@ private:
     std::array<std::array<std::atomic<float>*, 4>, SampleEngine::padCount> padAmplitudeParameters {};
     std::array<std::array<std::atomic<float>*, 8>, SampleEngine::padCount> padFilterParameters {};
     std::array<std::array<std::atomic<float>*, 5>, SampleEngine::padCount> padLfoParameters {};
-    std::array<float, 27> clipboardSettings { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.0f, 0.0f,
+    std::array<float, 28> clipboardSettings { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.0f, 0.0f,
                                                0.0f, 0.0f, 1.0f, 0.0f,
                                                0.0f, 20000.0f, 0.707f, 0.0f,
                                                0.0f, 0.0f, 1.0f, 0.0f,
-                                               0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f };
+                                               0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     bool clipboardSettingsReady = false;
     std::atomic<int> selectedPad { 0 };
     std::array<std::atomic<unsigned int>, SampleEngine::padCount> padClickCounters {};

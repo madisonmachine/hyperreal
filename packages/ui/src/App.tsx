@@ -4,18 +4,19 @@ import WaveformEditor from './WaveformEditor'
 import AmplitudeEditor from './AmplitudeEditor'
 import FilterEditor from './FilterEditor'
 import LfoEditor from './LfoEditor'
+import MixerEditor from './MixerEditor'
 
 const initial: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, output: 0, outputActive: true
+    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true
   })),
   sampleName: '', status: 'empty', message: '', durationSeconds: 0,
   sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
   trimStart: 0, trimEnd: 0, fadeInFrames: 0, fadeOutFrames: 0,
   reverse: false, playbackFrame: -1, playbackSpeed: 0,
   masterGain: 1, masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
-  padLevel: 1, padOutput: 0, padMode: 0, chokeGroup: 0,
+  padLevel: 1, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0,
   muted: false, solo: false, clipboardReady: false,
   voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
@@ -30,7 +31,7 @@ export default function App() {
   const [pending, setPending] = useState<{ kind: 'paste'|'swap'|'clear'; pad: number; otherPad?: number } | null>(null)
   const [context, setContext] = useState<{ pad: number; x: number; y: number } | null>(null)
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
-  const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'>('waveform')
+  const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
   const [auditionFlash, setAuditionFlash] = useState<number | null>(null)
   const auditionTimer = useRef<number | undefined>(undefined)
   const [operationError, setOperationError] = useState('')
@@ -116,7 +117,7 @@ export default function App() {
         <p className="display-notice" role="status">{snapshot.message}</p>}
       {snapshot.status === 'loading' && <button className="cancel-load" onClick={() => void cancelLoad(selected)}>CANCEL LOAD</button>}
       <div className="display-tabs" role="tablist" aria-label="Selected pad editing">
-        {([['waveform', 'WAVEFORM'], ['amp', 'AMP ENVELOPE'], ['filter', 'FILTER'], ['lfo', 'LFO']] as const)
+        {([['waveform', 'WAVEFORM'], ['amp', 'AMP ENVELOPE'], ['filter', 'FILTER'], ['lfo', 'LFO'], ['mixer', 'MIXER']] as const)
           .map(([tab, label]) => <button key={tab} id={`tab-${tab}`} role="tab"
             aria-selected={activeTab === tab} aria-controls="editing-panel"
             tabIndex={activeTab === tab ? 0 : -1}
@@ -124,8 +125,8 @@ export default function App() {
             onKeyDown={event => {
               if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
               event.preventDefault()
-              const order = ['waveform', 'amp', 'filter', 'lfo'] as const
-              const next = order[(order.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 3)) % 4]
+              const order = ['waveform', 'amp', 'filter', 'lfo', 'mixer'] as const
+              const next = order[(order.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 4)) % 5]
               setActiveTab(next)
               document.getElementById(`tab-${next}`)?.focus()
             }}>{label}</button>)}
@@ -136,6 +137,9 @@ export default function App() {
         {activeTab === 'amp' && <AmplitudeEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'filter' && <FilterEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'lfo' && <LfoEditor key={selected} snapshot={snapshot} />}
+        {activeTab === 'mixer' && <MixerEditor snapshot={snapshot}
+          onFlag={togglePadFlag} onOutput={changeOutput}
+          onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />}
       </div>
     </section>
     <section className="pad-settings" aria-label={'Pad '+selectedLabel+' playback settings'}>

@@ -7,7 +7,8 @@ export function useShapingControls<T extends Record<keyof T, number>>(
   snapshot: Snapshot,
   fromSnapshot: (snapshot: Snapshot) => T,
   send: (pad: number, field: keyof T & string, value: number) => Promise<boolean>,
-  errorLabel: string
+  errorLabel: string,
+  targetPad = snapshot.selectedPad
 ) {
   type Field = keyof T & string
   const [values, setValues] = useState<T>(() => fromSnapshot(snapshot))
@@ -55,7 +56,7 @@ export function useShapingControls<T extends Record<keyof T, number>>(
       pending.current.delete(field)
       sendingField.current = field
       let accepted = false
-      try { accepted = await send(snapshot.selectedPad, field, value) } catch { /* reported below */ }
+      try { accepted = await send(targetPad, field, value) } catch { /* reported below */ }
       sendingField.current = null
       if (accepted) awaiting.current.set(field, { value, since: Date.now() })
       else if (alive.current) {
