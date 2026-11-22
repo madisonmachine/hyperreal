@@ -1,6 +1,6 @@
 # Combined Phase 4 and Phase 5 Cubase checks
 
-The Phase 5 `0.5.0` VST3 was updated in the per-user VST3 folder on 22 November 2026. This checklist records the host behavior still needed before Phase 4 and Phase 5 sign-off. Use a copy of the saved `hyperreal-test` Cubase project so exploratory edits do not alter the original. Test media are in `build/manual-test`.
+The Phase 5 `0.5.0` VST3 was updated in the per-user VST3 folder on 22 November 2026. This checklist is deferred to the start of Phase 9, before hardening work, and records the host behavior still needed before Phase 4 and Phase 5 sign-off. Use a copy of the saved `hyperreal-test` Cubase project so exploratory edits do not alter the original. Test media are in `build/manual-test`.
 
 ## 1. Load and recall baseline
 

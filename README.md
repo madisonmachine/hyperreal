@@ -1,6 +1,6 @@
 # HYPERREAL
 
-HYPERREAL is a 16-pad drum sampler VST3. This branch is developing Phase 5 with per-pad amplitude and filter envelopes and per-voice filters. The instrument also has native sample loading, a bounded voice engine, non-destructive waveform editing, tuning, and a locally bundled React interface. This is a development build; Phase 4 and 5 Cubase checks are scheduled together at the end of Phase 5.
+HYPERREAL is a 16-pad drum sampler VST3. Phase 5 shaping implementation is complete locally, with per-pad amplitude and filter envelopes, per-voice filters and LFO modulation. The instrument also has native sample loading, a bounded voice engine, non-destructive waveform editing, tuning, and a locally bundled React interface. Phase 4 and 5 Cubase and listening checks are deferred to the entry gate before Phase 9 work; host acceptance is still open.
 
 The [product brief](brief.docx) defines functionality, the [design brief](design-brief.txt) defines the retro local interface, and the [development plan](plan.docx) defines phase order. Dated entries live in [changelogs](changelogs).
 

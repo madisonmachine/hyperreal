@@ -1,6 +1,6 @@
 # Phase 4: waveform editing and tuning
 
-Development started 14 November 2026 on `phase4-waveform-editing-tuning` from the Phase 3 branch. This is a development build, not a Phase 4 sign-off.
+Development started 14 November 2026 on `phase4-waveform-editing-tuning` from the Phase 3 branch. Local implementation is complete, but Phase 4 host acceptance remains open. The combined Phase 4/5 Cubase and listening checks are scheduled for the start of Phase 9 by agreement on 22 November 2026.
 
 ## Implemented
 

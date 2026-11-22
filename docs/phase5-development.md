@@ -1,6 +1,6 @@
 # Phase 5 shaping filters and modulation
 
-Development began 15 November 2026 on `phase5-shaping-filters-modulation`, based on the Phase 4 branch. Local implementation and native checks have progressed through the shaping controls; Phase 5 is not signed off. Phase 4 Cubase checks remain deferred to the combined host pass at the end of Phase 5.
+Development began 15 November 2026 on `phase5-shaping-filters-modulation`, based on the Phase 4 branch. The required Phase 5 implementation and local checks are complete. Host interaction and percussion listening remain unverified, so Phase 5 is provisionally complete rather than signed off. By agreement on 22 November 2026, the combined Phase 4/5 host pass will run at the start of Phase 9, before Phase 9 hardening work.
 
 ## Implemented
 
@@ -37,8 +37,8 @@ The smaller settings typography passes the production UI build, Release VST3 bui
 
 The rotary gesture and keyboard adjustment update passes the production UI build, Release VST3 build, both Release CTest suites and pluginval strictness 5 with editor checks. Its pointer behavior and keyboard ergonomics still need hands-on confirmation in Cubase.
 
-## Remaining Phase 5 work
+## Deferred Phase 9 entry checks
 
 - Check visible host-originated automation, sustained slider drags, range ergonomics and envelope graphs in Cubase.
 - Percussion listening checks, Cubase automation/drag checks and any issues those reveal. Extend full-chain rendered-audio comparisons if host listening uncovers a mismatch.
-- Combined Phase 4/5 Cubase checks at the end of Phase 5. The current rotary-control VST3 is installed in the per-user VST3 folder; previous builds are backed up under ignored `build/host-backup`. Its installed binary SHA-256 matches the Release build (`A8C7ECB3A4A3A32F6EE47CE3008BDCB47614426341CD7F9435CC2ABD96413091`). Cubase checks remain open.
+- Combined Phase 4/5 Cubase checklist at the start of Phase 9. The current rotary-control VST3 is installed in the per-user VST3 folder; previous builds are backed up under ignored `build/host-backup`. Its installed binary SHA-256 matches the Release build (`A8C7ECB3A4A3A32F6EE47CE3008BDCB47614426341CD7F9435CC2ABD96413091`). Cubase checks remain open.
