@@ -1,6 +1,6 @@
 # Phase 6 mixing and output routing
 
-Development began 22 November 2026 on `phase6-mixing-output-routing`. Host interaction and listening acceptance for Phases 4 and 5 are deferred to the entry pass at the start of Phase 9.
+Development began 22 November 2026 on `phase6-mixing-output-routing`. Host interaction and listening acceptance for Phases 4 through 6 are deferred to the entry pass at the start of Phase 9.
 
 ## Output-bus contract
 
@@ -8,7 +8,9 @@ The processor advertises Main plus 16 individually named optional stereo buses, 
 
 Each pad now has a stable `pad.NN.output.v1` host choice with Main as its default and any of the 16 pad buses as alternatives. The engine renders each voice to exactly one channel pair selected at the start of each processing block. An assigned enabled bus receives that pad without a Main copy. If the assigned bus is disabled, the pad falls back to Main; the UI reports that the requested output is inactive. Master gain and its meter read only Main. Pad assignment is available in the pad context menu and survives `HR11` project state. Loading `HR10` or earlier state resets assignments to Main. Copy, paste, swap and clear include or reset output assignment.
 
-## Signal-path decisions for the next slices
+## Mixer signal path
+
+For each triggered pad, source samples pass through the voice's trim, fades, tuning, amplitude envelope, filter and LFO processing. Voices of that pad are summed; the same smoothed pad gain and stereo pan factors are applied to every voice, which is mathematically equivalent to applying them after the sum. The pad then contributes to exactly one destination: Main or its assigned enabled stereo bus. All pads assigned to Main sum before the smoothed Main master gain and Main output meter. Separate buses bypass Main gain and meter. There is no master compressor in this phase.
 
 Per-pad level and pan now use host parameters and a 10 ms block-continuous ramp applied equally to every voice of that pad. Pan uses equal-power cosine/sine gains, scaled so centre matches the prior unity level on both channels; hard left or right is about 3 dB louder on its remaining channel. The mixer tab has 16 strips and a master strip, with level, pan, mute, solo and output assignment. Its controls use the same host parameters as the pad context menu and grid toggles. Each pad meter sums its voices before measuring peak and stereo RMS. Scratch memory is allocated in `prepareToPlay`; no meter memory is allocated in the audio callback. Peak, RMS, 0.65-second peak hold and clip are published at about 25 Hz while the mixer tab is open. When a host supplies a block larger than its declared maximum, metering skips that block without affecting audio.
 
