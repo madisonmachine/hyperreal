@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "../../packages/kits/PortableKit.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <cmath>
 #include <limits>
@@ -767,6 +768,24 @@ void HyperrealAudioProcessor::getStateInformation (juce::MemoryBlock& destinatio
     output.writeInt (static_cast<int> (parametersData.getSize()));
     output.write (parametersData.getData(), parametersData.getSize());
     engine.writeSampleState (output);
+}
+
+bool HyperrealAudioProcessor::savePortableKit (const juce::File& file,
+                                                const juce::String& name, juce::String& error)
+{
+    juce::MemoryBlock state;
+    getStateInformation (state);
+    return hyperreal::PortableKit::save (state, file, name, error);
+}
+
+bool HyperrealAudioProcessor::loadPortableKit (const juce::File& file, juce::String& error)
+{
+    auto loaded = hyperreal::PortableKit::load (file, parameters);
+    error = loaded.error;
+    if (! loaded.succeeded())
+        return false;
+    setStateInformation (loaded.hostState.getData(), static_cast<int> (loaded.hostState.getSize()));
+    return true;
 }
 
 void HyperrealAudioProcessor::setStateInformation (const void* data, int size)

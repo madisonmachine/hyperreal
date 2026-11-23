@@ -27,6 +27,9 @@ public:
     void changeProgramName (int index, const juce::String& name) override;
     void getStateInformation (juce::MemoryBlock& destination) override;
     void setStateInformation (const void* data, int size) override;
+    bool savePortableKit (const juce::File& file, const juce::String& name,
+                          juce::String& error);
+    bool loadPortableKit (const juce::File& file, juce::String& error);
 
     void requestSampleLoad (int pad, juce::File file) { engine.requestLoad (pad, std::move (file)); }
     void requestSampleLoadData (int pad, juce::String name, juce::MemoryBlock data)

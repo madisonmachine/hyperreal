@@ -1,6 +1,6 @@
 # State and parameter contract
 
-Version 12 host-state foundation, 22 November 2026. The JSON Schemas in `schemas` describe planned kit and project records; they are not yet runtime serializers.
+Version 12 host-state foundation, 22 November 2026. Phase 7 adds a separate portable kit manifest v1, described by `schemas/kit-v1.schema.json` and `schemas/pad-v1.schema.json`. The project-state JSON Schema remains a design record; DAW state uses the binary HR12 envelope.
 
 ## Host parameter IDs
 
@@ -46,5 +46,7 @@ Each pad snapshot also includes transient `meterPeak`, `meterRms`, `meterHold` a
 ## Planned portable data
 
 A pad record contains its fixed slot, source sample reference or bundled content identifier, non-destructive edit coordinates, mode, tuning, voice and choke settings, envelope/filter/LFO settings, mute/solo, level/pan, and bus assignment. A kit contains 16 pad records and a versioned manifest. Factory kits are read-only; user kits are stored in a separate writable location. Portable bundles must use relative paths, reject path traversal, and preserve original media. A project state must capture or collect referenced media robustly enough to recall after source files move.
+
+Phase 7 `.hrkit` bundles are ZIP archives with a `manifest.json` and up to 16 `media/pad-NN.hrsa` entries. The manifest contains a `parameters` object keyed by all current stable host IDs and 16 pad records with slot, sample reference and edit. The media entries contain the exact decoded source samples from the engine, before non-destructive edits. Their SHA-256 hashes are the manifest content identifiers. The loader accepts only expected relative entry names, checks each hash and audio bound, and reconstructs HR12 state only after validating the entire bundle. The `.hrkit` schema is version 1 independently of HR12; future kit versions are rejected with an explicit error. Project state continues embedding audio by default. Library management and relink UI are not yet implemented.
 
 Each schema has an integer `schemaVersion`. Keep readers for supported old versions. Reject unsupported future versions without partially applying data. File decode, archive validation, and serialization run off the audio callback. Prepared changes become active at safe processing boundaries.

@@ -412,7 +412,105 @@ int main()
 
     juce::MemoryBlock state;
     original.getStateInformation (state);
+    const auto kitFile = file.getSiblingFile ("hyperreal-portable-smoke.hrkit");
+    juce::String kitError;
+    if (! original.savePortableKit (kitFile, "Portable Smoke", kitError))
+    {
+        std::cerr << "Portable kit save failed: " << kitError << "\n";
+        return 1;
+    }
     file.deleteFile();
+    HyperrealAudioProcessor kitRecall;
+    if (! kitRecall.loadPortableKit (kitFile, kitError)
+        || kitRecall.getSnapshot().getProperty ("status", {}).toString() != "ready"
+        || static_cast<int> (kitRecall.getSnapshot().getProperty ("trimStart", -1)) != 100
+        || static_cast<int> (kitRecall.getSnapshot().getProperty ("trimEnd", -1)) != 4000
+        || ! static_cast<bool> (kitRecall.getSnapshot().getProperty ("muted", false)))
+    {
+        const auto recalled = kitRecall.getSnapshot();
+        std::cerr << "Portable kit did not recall embedded audio and edits after source removal: "
+                  << kitError << ", status " << recalled.getProperty ("status", {}).toString()
+                  << ", trim " << static_cast<int> (recalled.getProperty ("trimStart", -1))
+                  << ".." << static_cast<int> (recalled.getProperty ("trimEnd", -1)) << "\n";
+        return 1;
+    }
+    // The source kit intentionally saved pad 1 muted and pad 2 soloed.
+    // Clear those performance flags only after verifying their recall.
+    kitRecall.setPadMute (setting (0, 0));
+    kitRecall.setPadSolo (setting (1, 0));
+    kitRecall.prepareToPlay (44100.0, 128);
+    juce::AudioBuffer<float> kitAudio (2, 128);
+    juce::MidiBuffer kitMidi;
+    kitMidi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
+    kitRecall.processBlock (kitAudio, kitMidi);
+    if (kitAudio.getMagnitude (0, 0, 128) < 0.01f)
+    {
+        std::cerr << "Portable kit recalled metadata but not audible sample data\n";
+        return 1;
+    }
+    juce::ZipFile kitArchive (kitFile);
+    if (kitArchive.getNumEntries() != 2
+        || kitArchive.getIndexOfFileName ("manifest.json") < 0
+        || kitArchive.getIndexOfFileName ("media/pad-01.hrsa") < 0)
+    {
+        std::cerr << "Portable kit is missing its manifest or source media\n";
+        return 1;
+    }
+    auto manifestStream = std::unique_ptr<juce::InputStream> (
+        kitArchive.createStreamForEntry (kitArchive.getIndexOfFileName ("manifest.json")));
+    juce::MemoryBlock manifestBytes;
+    if (manifestStream == nullptr || manifestStream->readIntoMemoryBlock (manifestBytes) == 0)
+        return 1;
+    const auto manifest = juce::JSON::parse (juce::String::fromUTF8 (
+        static_cast<const char*> (manifestBytes.getData()), static_cast<int> (manifestBytes.getSize())));
+    if (static_cast<int> (manifest.getProperty ("schemaVersion", 0)) != 1
+        || ! manifest.getProperty ("parameters", {}).isObject()
+        || manifest.getProperty ("pads", {}).getArray() == nullptr)
+    {
+        std::cerr << "Portable kit manifest omitted settings or pads\n";
+        return 1;
+    }
+    const auto incompleteKit = file.getSiblingFile ("hyperreal-incomplete-smoke.hrkit");
+    {
+        juce::ZipFile::Builder builder;
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              manifestBytes.getData(), manifestBytes.getSize(), false),
+                          0, "manifest.json", juce::Time::getCurrentTime());
+        auto stream = std::unique_ptr<juce::FileOutputStream> (incompleteKit.createOutputStream());
+        if (stream == nullptr || ! builder.writeToStream (*stream, nullptr))
+            return 1;
+    }
+    const auto beforeFailure = kitRecall.getSnapshot().getProperty ("sampleRevision", -1);
+    if (kitRecall.loadPortableKit (incompleteKit, kitError)
+        || ! kitError.containsIgnoreCase ("missing")
+        || kitRecall.getSnapshot().getProperty ("sampleRevision", -1) != beforeFailure)
+    {
+        std::cerr << "Incomplete portable kit replaced the active sample\n";
+        return 1;
+    }
+    const auto unsafeKit = file.getSiblingFile ("hyperreal-unsafe-smoke.hrkit");
+    {
+        juce::ZipFile::Builder builder;
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              manifestBytes.getData(), manifestBytes.getSize(), false),
+                          0, "manifest.json", juce::Time::getCurrentTime());
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              manifestBytes.getData(), manifestBytes.getSize(), false),
+                          0, "../escape.hrsa", juce::Time::getCurrentTime());
+        auto stream = std::unique_ptr<juce::FileOutputStream> (unsafeKit.createOutputStream());
+        if (stream == nullptr || ! builder.writeToStream (*stream, nullptr))
+            return 1;
+    }
+    if (kitRecall.loadPortableKit (unsafeKit, kitError)
+        || ! kitError.containsIgnoreCase ("unsafe")
+        || kitRecall.getSnapshot().getProperty ("sampleRevision", -1) != beforeFailure)
+    {
+        std::cerr << "Unsafe archive path was accepted or changed the active kit\n";
+        return 1;
+    }
+    unsafeKit.deleteFile();
+    incompleteKit.deleteFile();
+    kitFile.deleteFile();
 
     // Build a Phase 2 envelope from the saved parameter tree and the known sample.
     // The previous release stored one sample directly after the HRP2 header.

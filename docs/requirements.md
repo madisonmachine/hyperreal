@@ -15,7 +15,7 @@ The product brief is authoritative for instrument behaviour. The design brief ad
 | Amplitude/filter envelopes, filters, LFO and automation | Product brief | 5 | Pending |
 | Mixer and up to 16 separate stereo pad outputs | Product brief | 6 | Pending |
 | Two DAW multi-output and state checks, including Cubase | Product brief, plan | 6, 9 | Pending |
-| Factory Kits, My Kits, portable media and DAW recall | Product brief | 7 | Pending |
+| Factory Kits, My Kits, portable media and DAW recall | Product brief | 7 | In progress: portable bundle core |
 | Original 1990s hardware styling and performance fallbacks | Design brief | 8 | Pending |
 | Host validation, measured CPU/GPU and offline regression | Both briefs | 9 | Pending |
 | Offline Windows installer preserving user kits | Both briefs | 10 | Pending |

@@ -48,6 +48,8 @@ target_sources(HYPERREAL PRIVATE
     apps/plugin/PluginEditor.h
     packages/engine/SampleEngine.cpp
     packages/engine/SampleEngine.h
+    packages/kits/PortableKit.cpp
+    packages/kits/PortableKit.h
 )
 
 target_compile_definitions(HYPERREAL PUBLIC
@@ -61,6 +63,7 @@ target_link_libraries(HYPERREAL PRIVATE
     HYPERREAL_Assets
     juce::juce_audio_utils
     juce::juce_gui_extra
+    juce::juce_cryptography
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags
 )
