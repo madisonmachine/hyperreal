@@ -32,6 +32,12 @@ The pad grid now has one Tab stop among its 16 pad buttons. Arrow keys move focu
 
 Long sample names remain visually shortened to fit compact pads, but the complete name is now available in the pad's accessible label and a hover tooltip. The selected sample display also exposes its full name on hover. The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (A9F181AFCAB94594D70D2301899F1F4F31E573BD0BBCD2CA476456037B3DDCC3); the prior bundle is backed up under build/host-backup/pre-phase8-pad-keyboard-2026-11-24_17-55-09.vst3.
 
+## Fifth slice: skip unchanged idle renders
+
+The editor still polls native snapshots at the selected Full View or Lightweight View rate so MIDI and meter changes remain responsive. It now compares each scalar and pad field before publishing a new React state. When nothing visible has changed, React retains the prior state and skips the whole app render. Peak, RMS and hold values are rounded to 0.001 before comparison so very small meter decay eventually settles at zero. Clip flags and MIDI trigger activity remain distinct fields, so they still update the display. This is a render-work reduction by construction; no CPU or GPU improvement is claimed without measurement in a host.
+
+The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (1F3C3DB364FBC0A856911EAC06932FD67334A3BCC45DBDC140D92A4D12EB1D42); the previous bundle is backed up under build/host-backup/pre-phase8-idle-render-2026-11-24_18-36-24.vst3.
+
 ## Remaining Phase 8 work
 
 Refine the chassis and controls against the brief, verify responsive layout, reset gestures and keyboard use at supported sizes in the host, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.

@@ -8,6 +8,21 @@ import MixerEditor from './MixerEditor'
 import PadContextMixer from './PadContextMixer'
 import KitsEditor from './KitsEditor'
 
+const sameSnapshot = (left: Snapshot, right: Snapshot) => {
+  if (Object.keys(left).length !== Object.keys(right).length
+      || left.pads.length !== right.pads.length) return false
+  for (const key of Object.keys(right) as (keyof Snapshot)[])
+    if (key !== 'pads' && !Object.is(left[key], right[key])) return false
+  for (let index = 0; index < right.pads.length; ++index) {
+    const before = left.pads[index], after = right.pads[index]
+    if (Object.keys(before).length !== Object.keys(after).length) return false
+    for (const key of Object.keys(after) as (keyof typeof after)[])
+      if (!Object.is(before[key], after[key])) return false
+  }
+  return true
+}
+const meterValue = (value: number) => value < 0.0005 ? 0 : Math.round(value * 1000) / 1000
+
 const initial: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
@@ -83,9 +98,17 @@ export default function App() {
               if (count !== lastMidiCounts?.[index]) midiFlashUntil[index] = now + 350
             })
           lastMidiCounts = counts
-          setSnapshot({ ...next, pads: next.pads.map((pad, index) => ({
-            ...pad, midiActive: now < midiFlashUntil[index]
-          })) })
+          const updated = { ...next,
+            masterPeakLeft: meterValue(next.masterPeakLeft),
+            masterPeakRight: meterValue(next.masterPeakRight),
+            pads: next.pads.map((pad, index) => ({
+              ...pad,
+              midiActive: now < midiFlashUntil[index],
+              meterPeak: meterValue(pad.meterPeak),
+              meterRms: meterValue(pad.meterRms),
+              meterHold: meterValue(pad.meterHold)
+          })) }
+          setSnapshot(current => sameSnapshot(current, updated) ? current : updated)
         }
       } catch {
         if (alive) setSnapshot(current => ({
