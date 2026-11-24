@@ -201,3 +201,17 @@ header{margin-bottom:11px}
 .kits-dialog .kits-lists{min-height:220px}
 .kits-dialog .kits-list{max-height:215px}
 @media(max-width:700px){.kits-backdrop{padding:8px}.kits-dialog{max-height:calc(100vh - 16px)}.kits-dialog .kits-lists{grid-template-columns:1fr;min-height:0}.kits-dialog .kits-list{max-height:110px}.kits-open{padding:7px 11px;font-size:11px}}
+
+/* Host resizing keeps the same controls usable at the supported editor limits. */
+body{min-width:0}
+.chassis{width:100%;min-width:0;max-width:1440px;margin-inline:auto}
+.display,.display-tab-panel,.performance-surface,.pads{min-width:0}
+.view-mode{border:1px solid #8c876f;background:#292d29;color:#f1d5a3;padding:5px 8px;font:10px PixelifySans,Consolas,monospace;letter-spacing:.05em;cursor:pointer}
+.view-mode[aria-pressed=true]{border-color:#b6cc8b;color:#d5efa9}
+@media(max-width:700px){footer{align-items:center;flex-wrap:wrap;gap:8px}.view-mode{order:3}.chassis{padding:11px}.display-tabs{overflow-x:auto}.display-tabs button{flex:0 0 auto;min-width:88px}}
+@media(prefers-reduced-motion:reduce){.chassis *, .chassis *::before, .chassis *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.pad:not(:disabled):active{transform:none}}
+.chassis.is-lightweight{background:#36383b;box-shadow:none}
+.is-lightweight .display,.is-lightweight .display h1,.is-lightweight .pad,.is-lightweight .master-fader,.is-lightweight .kits-open,.is-lightweight .kits-dialog,.is-lightweight .mixer-fader-assembly{box-shadow:none;text-shadow:none;filter:none}
+.is-lightweight .pad{background:#303237}.is-lightweight .master-fader,.is-lightweight .mixer-fader-assembly{background:#292d2b}
+.is-lightweight .master-led.is-lit,.is-lightweight .mixer-level-led.is-lit,.is-lightweight .pad-toggle.is-on{box-shadow:none}
+.is-lightweight .rotary-control svg{filter:none}

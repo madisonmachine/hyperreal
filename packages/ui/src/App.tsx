@@ -36,6 +36,14 @@ export default function App() {
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
   const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
   const [kitsOpen, setKitsOpen] = useState(false)
+  const [lightweight, setLightweight] = useState(() => {
+    try { return window.localStorage.getItem('hyperreal.lightweight') === '1' }
+    catch { return false }
+  })
+  useEffect(() => {
+    try { window.localStorage.setItem('hyperreal.lightweight', lightweight ? '1' : '0') }
+    catch { /* Storage may be disabled in a host WebView. */ }
+  }, [lightweight])
   const kitsTrigger = useRef<HTMLButtonElement>(null)
   const kitsClose = useRef<HTMLButtonElement>(null)
   const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
@@ -76,9 +84,12 @@ export default function App() {
       } finally { inFlight = false }
     }
     void refresh()
-    const timer = window.setInterval(() => void refresh(), activeTab === 'waveform' ? 50 : activeTab === 'mixer' ? 40 : 250)
+    const interval = lightweight
+      ? activeTab === 'waveform' ? 120 : activeTab === 'mixer' ? 100 : 350
+      : activeTab === 'waveform' ? 50 : activeTab === 'mixer' ? 40 : 250
+    const timer = window.setInterval(() => void refresh(), interval)
     return () => { alive = false; window.clearInterval(timer); window.clearTimeout(auditionTimer.current) }
-  }, [activeTab])
+  }, [activeTab, lightweight])
 
   const selected = snapshot.selectedPad
   const selectedLabel = String(selected + 1).padStart(2, '0')
@@ -118,7 +129,7 @@ export default function App() {
       if (!success) setOperationError('OUTPUT ASSIGNMENT FAILED')
     }).catch(() => setOperationError('OUTPUT ASSIGNMENT FAILED'))
   }
-  return <main className="chassis"
+  return <main className={'chassis'+(lightweight ? ' is-lightweight' : '')}
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
     onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
     <header><strong>HYPERREAL</strong><button ref={kitsTrigger} type="button"
@@ -252,6 +263,9 @@ export default function App() {
         <KitsEditor snapshot={snapshot} onChanged={() => { void readSnapshot().then(setSnapshot) }} />
       </section>
     </div>}
-    <footer><span>LEFT-CLICK AUDITION · RIGHT-CLICK OPTIONS · DROP SAMPLE</span><span>1–4 VOICES PER PAD</span></footer>
+    <footer><span>LEFT-CLICK AUDITION · RIGHT-CLICK OPTIONS · DROP SAMPLE</span>
+      <button type="button" className="view-mode" aria-pressed={lightweight}
+        onClick={() => setLightweight(value => !value)}>{lightweight ? 'FULL VIEW' : 'LIGHTWEIGHT VIEW'}</button>
+      <span>1–4 VOICES PER PAD</span></footer>
   </main>
 }

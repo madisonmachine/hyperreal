@@ -465,6 +465,8 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                    .withResourceProvider ([] (const auto& path) { return getResource (path); }))
 {
     addAndMakeVisible (browser);
+    setResizable (true, true);
+    setResizeLimits (640, 700, 1440, 1600);
     setSize (820, 900);
     browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
 }
