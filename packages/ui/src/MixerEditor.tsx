@@ -1,77 +1,94 @@
+﻿import { useEffect, useRef, useState } from 'react'
 import { setPadMixer, type PadSnapshot, type Snapshot } from './bridge'
 import { useShapingControls } from './useShapingControls'
 
-type Props = {
-  snapshot: Snapshot
-  onFlag: (pad: number, flag: 'muted'|'solo') => void
-  onOutput: (pad: number, value: number) => void
-  onMasterGain: (value: number) => void
+type Props = { snapshot: Snapshot; onFlag: (pad: number, flag: 'muted'|'solo') => void; onMasterGain: (value: number) => void }
+const thresholds = [1, .85, .7, .5, .35, .22, .13, .07, .03, .01]
+
+function LevelFader({ label, value, peak, clip, onChange }: {
+  label: string; value: number; peak: number; clip: boolean; onChange: (value: number) => void
+}) {
+  return <div className="mixer-level">
+    <div className="mixer-level-heading"><span>{label}</span><output>{Math.round(value * 100)}%</output></div>
+    <div className="mixer-fader-assembly">
+      <input className="mixer-level-input" aria-label={label + ' level'} type="range" min="0" max="1" step="0.01"
+        value={value} onChange={event => onChange(Number(event.target.value))} />
+      <div className="mixer-level-meter" role="meter" aria-label={label + ' output peak'}
+        aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.min(1, peak)}
+        aria-valuetext={clip ? 'CLIP' : Math.round(peak * 100) + '% peak'}>
+        {thresholds.map((threshold, index) => <span key={threshold}
+          className={'mixer-level-led ' + (index < 2 ? 'red' : index < 4 ? 'amber' : 'green')
+            + ((peak >= threshold || (index === 0 && clip)) ? ' is-lit' : '')
+            + (index === 0 && clip ? ' is-clipping' : '')} />)}
+      </div>
+    </div>
+    <span className={'mixer-level-readout' + (clip ? ' is-clipping' : '')}>
+      {clip ? 'CLIP' : 'PK ' + Math.round(peak * 100) + '%'}
+    </span>
+  </div>
 }
 
-function MixerStrip({ snapshot, pad, onFlag, onOutput }: Omit<Props, 'onMasterGain'> & { pad: PadSnapshot }) {
-  const { values, error, change } = useShapingControls<{ level: number; pan: number }>(
-    snapshot,
+function MixerStrip({ snapshot, pad, onFlag }: Omit<Props, 'onMasterGain'> & { pad: PadSnapshot }) {
+  const { values, error, change } = useShapingControls<{ level: number; pan: number }>(snapshot,
     current => ({ level: current.pads[pad.index].level, pan: current.pads[pad.index].pan }),
     setPadMixer, 'MIXER', pad.index)
   const label = String(pad.index + 1).padStart(2, '0')
-  const meterWidth = (value: number) => `${Math.min(100, Math.max(0, value * 100))}%`
-  return <div className="mixer-strip" aria-label={`Pad ${label} mixer strip`}>
+  return <div className="mixer-strip" aria-label={'Pad ' + label + ' mixer strip'}>
     <strong>PAD {label}</strong>
     <small title={pad.sampleName}>{pad.sampleName || 'EMPTY'}</small>
-    <div className={'mixer-meter' + (pad.meterClip ? ' is-clipping' : '')}
-      role="meter" aria-label={`Pad ${label} output level`} aria-valuemin={0} aria-valuemax={1}
-      aria-valuenow={Math.min(1, pad.meterPeak)}
-      aria-valuetext={`${Math.round(pad.meterRms * 100)}% RMS, ${Math.round(pad.meterPeak * 100)}% peak${pad.meterClip ? ', clip' : ''}`}>
-      <span className="mixer-meter-rms" style={{ width: meterWidth(pad.meterRms) }} />
-      <span className="mixer-meter-peak" style={{ left: meterWidth(pad.meterPeak) }} />
-      <span className="mixer-meter-hold" style={{ left: meterWidth(pad.meterHold) }} />
-    </div>
-    <small className={pad.meterClip ? 'mixer-meter-readout is-clipping' : 'mixer-meter-readout'}>
-      {pad.meterClip ? 'CLIP' : `RMS ${Math.round(pad.meterRms * 100)} · PK ${Math.round(pad.meterPeak * 100)}`}
-    </small>
-    <label>LEVEL <output>{Math.round(values.level * 100)}%</output>
-      <input aria-label={`Pad ${label} level`} type="range" min="0" max="1" step="0.01"
-        value={values.level} onChange={event => change('level', Number(event.target.value))} />
-    </label>
-    <label>PAN <output>{values.pan < -0.005 ? `L${Math.round(-values.pan * 100)}`
-      : values.pan > 0.005 ? `R${Math.round(values.pan * 100)}` : 'C'}</output>
-      <input aria-label={`Pad ${label} pan`} type="range" min="-1" max="1" step="0.01"
+    <LevelFader label={'Pad ' + label} value={values.level} peak={pad.meterPeak}
+      clip={pad.meterClip} onChange={value => change('level', value)} />
+    <label>PAN <output>{values.pan < -0.005 ? 'L' + Math.round(-values.pan * 100)
+      : values.pan > 0.005 ? 'R' + Math.round(values.pan * 100) : 'C'}</output>
+      <input aria-label={'Pad ' + label + ' pan'} type="range" min="-1" max="1" step="0.01"
         value={values.pan} onChange={event => change('pan', Number(event.target.value))} />
     </label>
     <div className="mixer-strip-flags">
-      <button aria-label={`Mute pad ${label}`} aria-pressed={pad.muted}
+      <button aria-label={'Mute pad ' + label} aria-pressed={pad.muted}
         className={pad.muted ? 'is-on' : ''} onClick={() => onFlag(pad.index, 'muted')}>M</button>
-      <button aria-label={`Solo pad ${label}`} aria-pressed={pad.solo}
+      <button aria-label={'Solo pad ' + label} aria-pressed={pad.solo}
         className={pad.solo ? 'is-on' : ''} onClick={() => onFlag(pad.index, 'solo')}>S</button>
     </div>
-    <label>OUTPUT
-      <select aria-label={`Pad ${label} output`} value={pad.output}
-        onChange={event => onOutput(pad.index, Number(event.target.value))}>
-        <option value={0}>MAIN</option>
-        {Array.from({ length: 16 }, (_, index) =>
-          <option key={index} value={index + 1}>PAD {String(index + 1).padStart(2, '0')}</option>)}
-      </select>
-    </label>
     {!pad.outputActive && <small className="mixer-inactive">INACTIVE → MAIN</small>}
     {error && <small className="operation-error" role="alert">{error}</small>}
   </div>
 }
 
-export default function MixerEditor({ snapshot, onFlag, onOutput, onMasterGain }: Props) {
+export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+  useEffect(() => {
+    const element = scroller.current
+    if (!element) return
+    const update = () => {
+      setCanScrollLeft(element.scrollLeft > 1)
+      setCanScrollRight(element.scrollLeft + element.clientWidth < element.scrollWidth - 1)
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    if (element.firstElementChild) observer.observe(element.firstElementChild)
+    element.addEventListener('scroll', update)
+    update()
+    return () => { observer.disconnect(); element.removeEventListener('scroll', update) }
+  }, [])
+  const move = (direction: number) => scroller.current?.scrollBy({ left: direction * 330, behavior: 'smooth' })
   return <div className="mixer-editor">
-    <div className="mixer-strips">
-      {snapshot.pads.map(pad => <MixerStrip key={pad.index} snapshot={snapshot} pad={pad}
-        onFlag={onFlag} onOutput={onOutput} />)}
-      <div className="mixer-strip mixer-master" aria-label="Main output mixer strip">
-        <strong>MAIN</strong>
-        <small>MASTER OUTPUT</small>
-        <label>GAIN <output>{Math.round(snapshot.masterGain * 100)}%</output>
-          <input aria-label="Main output gain" type="range" min="0" max="1" step="0.01"
-            value={snapshot.masterGain} onChange={event => onMasterGain(Number(event.target.value))} />
-        </label>
-        <div className="mixer-master-levels" aria-label="Main output peaks">
-          <span>L {Math.round(snapshot.masterPeakLeft * 100)}%</span>
-          <span>R {Math.round(snapshot.masterPeakRight * 100)}%</span>
+    <div className="mixer-navigation"><span>PAD MIXER</span><div>
+      <button type="button" aria-label="Scroll mixer left" disabled={!canScrollLeft} onClick={() => move(-1)}>◀</button>
+      <button type="button" aria-label="Scroll mixer right" disabled={!canScrollRight} onClick={() => move(1)}>▶</button>
+    </div></div>
+    <div className="mixer-scroll" ref={scroller} tabIndex={0} aria-label="Pad mixer strips">
+      <div className="mixer-strips">
+        {snapshot.pads.map(pad => <MixerStrip key={pad.index} snapshot={snapshot} pad={pad} onFlag={onFlag} />)}
+        <div className="mixer-strip mixer-master" aria-label="Main output mixer strip">
+          <strong>MAIN</strong><small>MASTER OUTPUT</small>
+          <LevelFader label="Main output" value={snapshot.masterGain}
+            peak={Math.max(snapshot.masterPeakLeft, snapshot.masterPeakRight)}
+            clip={snapshot.masterClipLeft || snapshot.masterClipRight} onChange={onMasterGain} />
+          <div className="mixer-master-levels" aria-label="Main output peaks">
+            <span>L {Math.round(snapshot.masterPeakLeft * 100)}%</span><span>R {Math.round(snapshot.masterPeakRight * 100)}%</span>
+          </div>
         </div>
       </div>
     </div>

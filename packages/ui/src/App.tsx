@@ -34,7 +34,12 @@ export default function App() {
   const [pending, setPending] = useState<{ kind: 'paste'|'swap'|'clear'; pad: number; otherPad?: number } | null>(null)
   const [context, setContext] = useState<{ pad: number; x: number; y: number } | null>(null)
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
-  const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'|'kits'>('waveform')
+  const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
+  const [kitsOpen, setKitsOpen] = useState(false)
+  const kitsTrigger = useRef<HTMLButtonElement>(null)
+  const kitsClose = useRef<HTMLButtonElement>(null)
+  const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
+  useEffect(() => { if (kitsOpen) kitsClose.current?.focus() }, [kitsOpen])
   useEffect(() => {
     void setMixerMetering(activeTab === 'mixer')
     return () => { void setMixerMetering(false) }
@@ -116,7 +121,9 @@ export default function App() {
   return <main className="chassis"
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
     onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
-    <header><strong>HYPERREAL</strong></header>
+    <header><strong>HYPERREAL</strong><button ref={kitsTrigger} type="button"
+      className="kits-open" aria-haspopup="dialog" aria-expanded={kitsOpen}
+      onClick={() => { setContext(null); setKitsOpen(true) }}>KITS</button></header>
     <section className="display">
       <div className="display-row"><span>PAD {selectedLabel} / MIDI {selected + 36}</span><span>{snapshot.status.toUpperCase()}</span></div>
       <h1>{snapshot.sampleName || 'NO SAMPLE LOADED'}</h1>
@@ -124,7 +131,7 @@ export default function App() {
         <p className="display-notice" role="status">{snapshot.message}</p>}
       {snapshot.status === 'loading' && <button className="cancel-load" onClick={() => void cancelLoad(selected)}>CANCEL LOAD</button>}
       <div className="display-tabs" role="tablist" aria-label="Selected pad editing">
-        {([['waveform', 'WAVEFORM'], ['amp', 'AMP ENVELOPE'], ['filter', 'FILTER'], ['lfo', 'LFO'], ['mixer', 'MIXER'], ['kits', 'KITS']] as const)
+        {([['waveform', 'WAVEFORM'], ['amp', 'AMP ENVELOPE'], ['filter', 'FILTER'], ['lfo', 'LFO'], ['mixer', 'MIXER']] as const)
           .map(([tab, label]) => <button key={tab} id={`tab-${tab}`} role="tab"
             aria-selected={activeTab === tab} aria-controls="editing-panel"
             tabIndex={activeTab === tab ? 0 : -1}
@@ -132,8 +139,8 @@ export default function App() {
             onKeyDown={event => {
               if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
               event.preventDefault()
-              const order = ['waveform', 'amp', 'filter', 'lfo', 'mixer', 'kits'] as const
-              const next = order[(order.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 5)) % 6]
+              const order = ['waveform', 'amp', 'filter', 'lfo', 'mixer'] as const
+              const next = order[(order.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 4)) % 5]
               setActiveTab(next)
               document.getElementById(`tab-${next}`)?.focus()
             }}>{label}</button>)}
@@ -145,10 +152,8 @@ export default function App() {
         {activeTab === 'filter' && <FilterEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'lfo' && <LfoEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'mixer' && <MixerEditor snapshot={snapshot}
-          onFlag={togglePadFlag} onOutput={changeOutput}
+          onFlag={togglePadFlag}
           onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />}
-        {activeTab === 'kits' && <KitsEditor snapshot={snapshot}
-          onChanged={() => { void readSnapshot().then(setSnapshot) }} />}
       </div>
     </section>
     <section className="pad-settings" aria-label={'Pad '+selectedLabel+' playback settings'}>
@@ -231,6 +236,22 @@ export default function App() {
         </>}
       </div>
     </>}
+    {kitsOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeKits() }}
+      onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
+      <section className="kits-dialog" role="dialog" aria-modal="true" aria-labelledby="kits-title"
+        onKeyDown={event => {
+          if (event.key === 'Escape') { event.stopPropagation(); closeKits() }
+          if (event.key !== 'Tab') return
+          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled)'))
+          const first = buttons[0], last = buttons[buttons.length - 1]
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+        }}>
+        <div className="kits-dialog-header"><h2 id="kits-title">KITS</h2>
+          <button ref={kitsClose} type="button" aria-label="Close Kits" onClick={closeKits}>X</button></div>
+        <KitsEditor snapshot={snapshot} onChanged={() => { void readSnapshot().then(setSnapshot) }} />
+      </section>
+    </div>}
     <footer><span>LEFT-CLICK AUDITION · RIGHT-CLICK OPTIONS · DROP SAMPLE</span><span>1–4 VOICES PER PAD</span></footer>
   </main>
 }
