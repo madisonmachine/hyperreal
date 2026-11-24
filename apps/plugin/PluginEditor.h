@@ -2,6 +2,7 @@
 
 #include <juce_gui_extra/juce_gui_extra.h>
 #include <future>
+#include <functional>
 #include "PluginProcessor.h"
 
 class HyperrealAudioProcessorEditor final : public juce::AudioProcessorEditor,
@@ -17,6 +18,9 @@ public:
 
 private:
     static std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& path);
+    void runKitTask (std::function<juce::var()> operation,
+                     juce::WebBrowserComponent::NativeFunctionCompletion complete,
+                     juce::var busyResult = {});
     void openSampleChooser (int targetPad);
     int beginDrop (const juce::var& command);
     bool appendDrop (const juce::var& command);

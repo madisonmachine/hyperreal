@@ -35,6 +35,16 @@ public:
     juce::var listKitLibrary() const;
     juce::var saveKitAs (const juce::var& command);
     juce::var saveCurrentKit();
+    struct PreparedKitLoad
+    {
+        juce::MemoryBlock hostState;
+        juce::String id, name, area, revision;
+        juce::String error, missingPath, expectedContentId;
+        juce::uint64 signature = 0;
+        juce::uint64 stateGeneration = 0;
+    };
+    PreparedKitLoad prepareLibraryKitLoad (const juce::var& command);
+    juce::var applyPreparedKitLoad (PreparedKitLoad&& prepared);
     juce::var loadLibraryKit (const juce::var& command);
     juce::var renameLibraryKit (const juce::var& command);
     juce::var deleteLibraryKit (const juce::var& command);
@@ -103,6 +113,7 @@ private:
     juce::String currentKitArea;
     juce::String currentKitRevision;
     std::atomic<juce::uint64> cleanKitSignature { 0 };
+    std::atomic<juce::uint64> hostStateGeneration { 0 };
     std::array<std::atomic<float>*, SampleEngine::padCount> padLevelParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padOutputParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padPanParameters {};

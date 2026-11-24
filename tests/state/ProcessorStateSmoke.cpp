@@ -422,6 +422,19 @@ int main()
     if (! original.setPadEdit (editCommandValue))
         return 1;
 
+    auto* portableRoute = new juce::DynamicObject();
+    portableRoute->setProperty ("schemaVersion", 11);
+    portableRoute->setProperty ("pad", 0);
+    portableRoute->setProperty ("value", 3);
+    auto* portablePan = new juce::DynamicObject();
+    portablePan->setProperty ("schemaVersion", 12);
+    portablePan->setProperty ("pad", 0);
+    portablePan->setProperty ("field", "pan");
+    portablePan->setProperty ("value", -0.35);
+    if (! original.setPadOutput (juce::var (portableRoute))
+        || ! original.setPadMixer (juce::var (portablePan)))
+        return 1;
+
     juce::MemoryBlock state;
     original.getStateInformation (state);
     if (! static_cast<bool> (original.getSnapshot().getProperty ("kitDirty", false)))
@@ -460,6 +473,51 @@ int main()
                   << kitError << ", status " << recalled.getProperty ("status", {}).toString()
                   << ", trim " << static_cast<int> (recalled.getProperty ("trimStart", -1))
                   << ".." << static_cast<int> (recalled.getProperty ("trimEnd", -1)) << "\n";
+        return 1;
+    }
+    juce::MemoryBlock roundTripState;
+    kitRecall.getStateInformation (roundTripState);
+    auto unpackState = [] (const juce::MemoryBlock& block)
+    {
+        juce::MemoryInputStream input (block.getData(), block.getSize(), false);
+        input.skipNextBytes (8);
+        const auto length = input.readInt();
+        const auto parameterEnd = input.getPosition() + static_cast<size_t> (length);
+        return std::pair { juce::ValueTree::readFromData (
+                           static_cast<const char*> (block.getData()) + input.getPosition(),
+                           static_cast<size_t> (length)), parameterEnd };
+    };
+    const auto [originalParameters, originalSampleOffset] = unpackState (state);
+    const auto [recalledParameters, recalledSampleOffset] = unpackState (roundTripState);
+    bool allParametersMatch = originalParameters.isValid()
+                              && recalledParameters.isValid()
+                              && originalParameters.getNumChildren() == recalledParameters.getNumChildren();
+    for (int child = 0; allParametersMatch && child < originalParameters.getNumChildren(); ++child)
+    {
+        const auto original = originalParameters.getChild (child);
+        const auto recalled = recalledParameters.getChild (child);
+        const auto originalValue = static_cast<double> (original.getProperty ("value"));
+        const auto recalledValue = static_cast<double> (recalled.getProperty ("value"));
+        allParametersMatch = original.getProperty ("id") == recalled.getProperty ("id")
+                             && std::abs (originalValue - recalledValue)
+                                    <= std::max (1.0e-6, std::abs (originalValue) * 1.0e-6);
+        if (! allParametersMatch)
+            std::cerr << "Portable kit parameter differs: "
+                      << original.getProperty ("id").toString() << "\n";
+    }
+    const auto originalSampleSize = state.getSize() - originalSampleOffset;
+    const auto recalledSampleSize = roundTripState.getSize() - recalledSampleOffset;
+    const bool sampleDataMatches = originalSampleSize == recalledSampleSize
+                                   && std::memcmp (
+                                          static_cast<const char*> (state.getData()) + originalSampleOffset,
+                                          static_cast<const char*> (roundTripState.getData()) + recalledSampleOffset,
+                                          originalSampleSize) == 0;
+    if (! allParametersMatch || ! sampleDataMatches
+        || static_cast<int> (kitRecall.getSnapshot().getProperty ("padOutput", -1)) != 3
+        || std::abs (static_cast<double> (
+               kitRecall.getSnapshot().getProperty ("padPan", 0.0)) + 0.35) > 0.01)
+    {
+        std::cerr << "Portable kit did not preserve all parameters, routing, and sample data\n";
         return 1;
     }
     // The source kit intentionally saved pad 1 muted and pad 2 soloed.

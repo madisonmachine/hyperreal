@@ -128,6 +128,7 @@ void HyperrealAudioProcessor::markHostStateRestored()
         currentKitRevision.clear();
     }
     cleanKitSignature.store (kitSignature(), std::memory_order_relaxed);
+    hostStateGeneration.fetch_add (1, std::memory_order_relaxed);
 }
 
 void HyperrealAudioProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock)
@@ -981,47 +982,96 @@ juce::var HyperrealAudioProcessor::saveCurrentKit()
     return kitResponse (true, {}, id);
 }
 
-juce::var HyperrealAudioProcessor::loadLibraryKit (const juce::var& command)
+HyperrealAudioProcessor::PreparedKitLoad
+HyperrealAudioProcessor::prepareLibraryKitLoad (const juce::var& command)
 {
-    if (! command.isObject() || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 13
+    PreparedKitLoad prepared;
+    if (! command.isObject()
+        || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 13
         || ! command.getProperty ("id", {}).isString()
         || ! command.getProperty ("area", {}).isString())
-        return kitResponse (false, "Invalid Load Kit request.");
-    const auto areaName = command.getProperty ("area", {}).toString();
-    if (areaName != "factory" && areaName != "user")
-        return kitResponse (false, "Invalid kit library area.");
+    {
+        prepared.error = "Invalid Load Kit request.";
+        return prepared;
+    }
+    prepared.area = command.getProperty ("area", {}).toString();
+    if (prepared.area != "factory" && prepared.area != "user")
+    {
+        prepared.error = "Invalid kit library area.";
+        return prepared;
+    }
+    prepared.signature = kitSignature();
+    prepared.stateGeneration = hostStateGeneration.load (std::memory_order_relaxed);
     const auto confirmed = command.getProperty ("confirmed", false);
-    if (kitSignature() != cleanKitSignature.load (std::memory_order_relaxed)
+    if (prepared.signature != cleanKitSignature.load (std::memory_order_relaxed)
         && (! confirmed.isBool() || ! static_cast<bool> (confirmed)))
-        return kitResponse (false, "UNSAVED_CHANGES");
-    const auto id = command.getProperty ("id", {}).toString();
-    const auto area = areaName == "factory" ? hyperreal::KitLibrary::Area::factory
-                                             : hyperreal::KitLibrary::Area::user;
+    {
+        prepared.error = "UNSAVED_CHANGES";
+        return prepared;
+    }
+    prepared.id = command.getProperty ("id", {}).toString();
+    const auto area = prepared.area == "factory" ? hyperreal::KitLibrary::Area::factory
+                                                 : hyperreal::KitLibrary::Area::user;
     const auto entries = kitLibrary.list();
     const auto found = std::find_if (entries.begin(), entries.end(), [&] (const auto& item)
     {
-        return item.area == area && item.id == id;
+        return item.area == area && item.id == prepared.id;
     });
     if (found == entries.end())
-        return kitResponse (false, "The selected kit is missing.");
-    auto loaded = kitLibrary.load (area, id, parameters);
+    {
+        prepared.error = "The selected kit is missing.";
+        return prepared;
+    }
+    prepared.name = found->name;
+    const auto beforeRead = kitLibrary.revision (area, prepared.id);
+    auto loaded = kitLibrary.load (area, prepared.id, parameters);
+    prepared.revision = kitLibrary.revision (area, prepared.id);
+    if (beforeRead.isEmpty() || prepared.revision != beforeRead)
+    {
+        prepared.error = "The selected kit changed while loading. Try again.";
+        return prepared;
+    }
     if (! loaded.succeeded())
     {
-        auto response = kitResponse (false, loaded.error);
-        response.getDynamicObject()->setProperty ("missingPath", loaded.missingPath);
-        response.getDynamicObject()->setProperty ("expectedContentId", loaded.expectedContentId);
+        prepared.error = loaded.error;
+        prepared.missingPath = loaded.missingPath;
+        prepared.expectedContentId = loaded.expectedContentId;
+        return prepared;
+    }
+    prepared.hostState = std::move (loaded.hostState);
+    return prepared;
+}
+
+juce::var HyperrealAudioProcessor::applyPreparedKitLoad (PreparedKitLoad&& prepared)
+{
+    if (prepared.error.isNotEmpty())
+    {
+        auto response = kitResponse (false, prepared.error);
+        response.getDynamicObject()->setProperty ("missingPath", prepared.missingPath);
+        response.getDynamicObject()->setProperty ("expectedContentId", prepared.expectedContentId);
         return response;
     }
-    setStateInformation (loaded.hostState.getData(), static_cast<int> (loaded.hostState.getSize()));
+    if (prepared.hostState.isEmpty()
+        || hostStateGeneration.load (std::memory_order_relaxed) != prepared.stateGeneration
+        || kitSignature() != prepared.signature)
+        return kitResponse (false, "The current kit changed while loading. Try again.");
+
+    setStateInformation (prepared.hostState.getData(),
+                         static_cast<int> (prepared.hostState.getSize()));
     {
         std::lock_guard lock (kitMetadataMutex);
-        currentKitId = id;
-        currentKitName = found->name;
-        currentKitArea = areaName;
-        currentKitRevision = kitLibrary.revision (area, id);
+        currentKitId = prepared.id;
+        currentKitName = prepared.name;
+        currentKitArea = prepared.area;
+        currentKitRevision = prepared.revision;
     }
     cleanKitSignature.store (kitSignature(), std::memory_order_relaxed);
-    return kitResponse (true, {}, id);
+    return kitResponse (true, {}, prepared.id);
+}
+
+juce::var HyperrealAudioProcessor::loadLibraryKit (const juce::var& command)
+{
+    return applyPreparedKitLoad (prepareLibraryKitLoad (command));
 }
 
 juce::var HyperrealAudioProcessor::renameLibraryKit (const juce::var& command)

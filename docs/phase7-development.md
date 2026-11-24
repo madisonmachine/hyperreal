@@ -36,6 +36,12 @@ Search Folder scans the selected directory and nested directories without follow
 
 The native regression covers a kit with two missing media entries found in a nested folder, a folder with only mismatched media, and pre-cancelled recovery. The installed VST3 passed pluginval strictness 5. A distinct missing-sample pad state is still open; a failed kit load currently preserves the active sound and shows the recoverable error in Kits.
 
+## Sixth slice: background kit library operations
+
+The Kits bridge now runs library enumeration, Save, Save As, Rename and Delete on a background task. Load reads and validates the kit on that task, then applies the prepared host state on the editor thread. A state generation and content signature guard stops a load prepared against an older current sound from replacing changes made while the disk read was in progress. The source kit's revision is also checked around the read. The existing busy guard serializes these actions with import, export and recovery.
+
+The portable-kit regression now checks every host parameter, including output routing and pan, plus exact embedded sample-state data after exporting, deleting the source WAV and loading the kit. Numeric parameter comparison allows the small precision difference introduced by the JSON manifest. The Release VST3 build, both native CTest suites and pluginval strictness 5 passed. The per-user VST3 installed on 24 November 2026 matches the Release build by SHA-256 (661F135BDAE8600D6D8F509D313D78704A54DE7C9D263CE0C94F730BDDA49338); the previous bundle is backed up under build/host-backup/pre-async-kit-2026-11-24_03-22-04.vst3. Pluginval also passed against the installed bundle.
+
 ## Remaining Phase 7 work
 
-Move the remaining large kit library operations, especially Load, Save, Rename and library enumeration, off the editor thread where safe. Extend validation to full-kit parameter and routing equality, corrupted media, older kit migrations and large-state performance. The DAW restart, moved-media and second-profile checks belong to the agreed Phase 9 entry test pass. Phase 7 is in progress.
+Add a distinct missing-sample pad state and extend validation for corrupted media, older kit migrations and large-state performance. The DAW restart, moved-media and second-profile checks belong to the agreed Phase 9 entry test pass. Phase 7 is in progress.

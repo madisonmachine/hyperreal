@@ -67,31 +67,61 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                    })
                    .withNativeFunction ("listKitLibrary", [this] (const auto&, auto complete)
                    {
-                       complete (processor.listKitLibrary());
+                       runKitTask ([owner = &processor] { return owner->listKitLibrary(); },
+                                   complete, juce::var (juce::Array<juce::var> {}));
                    })
                    .withNativeFunction ("saveKitAs", [this] (const auto& arguments, auto complete)
                    {
-                       complete (arguments.size() == 1 ? processor.saveKitAs (arguments[0])
-                                                       : juce::var());
+                       if (arguments.size() != 1) { complete (juce::var()); return; }
+                       runKitTask ([owner = &processor, command = arguments[0]]
+                                   { return owner->saveKitAs (command); }, complete);
                    })
                    .withNativeFunction ("saveCurrentKit", [this] (const auto&, auto complete)
                    {
-                       complete (processor.saveCurrentKit());
+                       runKitTask ([owner = &processor] { return owner->saveCurrentKit(); },
+                                   complete);
                    })
                    .withNativeFunction ("loadLibraryKit", [this] (const auto& arguments, auto complete)
                    {
-                       complete (arguments.size() == 1 ? processor.loadLibraryKit (arguments[0])
-                                                       : juce::var());
+                       if (chooserOpen || arguments.size() != 1)
+                       {
+                           complete (juce::var());
+                           return;
+                       }
+                       chooserOpen = true;
+                       auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+                       auto prepared = std::make_shared<HyperrealAudioProcessor::PreparedKitLoad>();
+                       auto* owner = &processor;
+                       const auto command = arguments[0];
+                       kitTask = std::async (std::launch::async,
+                           [safeEditor, prepared, owner, command, complete]
+                           {
+                               try { *prepared = owner->prepareLibraryKitLoad (command); }
+                               catch (...) { prepared->error = "Kit load failed."; }
+                               juce::MessageManager::callAsync (
+                                   [safeEditor, prepared, complete]
+                                   {
+                                       if (auto* editor = safeEditor.getComponent())
+                                       {
+                                           const auto result = editor->processor.applyPreparedKitLoad (
+                                               std::move (*prepared));
+                                           editor->chooserOpen = false;
+                                           complete (result);
+                                       }
+                                   });
+                           });
                    })
                    .withNativeFunction ("renameLibraryKit", [this] (const auto& arguments, auto complete)
                    {
-                       complete (arguments.size() == 1 ? processor.renameLibraryKit (arguments[0])
-                                                       : juce::var());
+                       if (arguments.size() != 1) { complete (juce::var()); return; }
+                       runKitTask ([owner = &processor, command = arguments[0]]
+                                   { return owner->renameLibraryKit (command); }, complete);
                    })
                    .withNativeFunction ("deleteLibraryKit", [this] (const auto& arguments, auto complete)
                    {
-                       complete (arguments.size() == 1 ? processor.deleteLibraryKit (arguments[0])
-                                                       : juce::var());
+                       if (arguments.size() != 1) { complete (juce::var()); return; }
+                       runKitTask ([owner = &processor, command = arguments[0]]
+                                   { return owner->deleteLibraryKit (command); }, complete);
                    })
                    .withNativeFunction ("importExternalKit", [this] (const auto&, auto complete)
                    {
@@ -556,6 +586,34 @@ bool HyperrealAudioProcessorEditor::cancelDrop (const juce::var& command)
         return false;
     dropTransfer.reset();
     return true;
+}
+
+void HyperrealAudioProcessorEditor::runKitTask (
+    std::function<juce::var()> operation,
+    juce::WebBrowserComponent::NativeFunctionCompletion complete, juce::var busyResult)
+{
+    if (chooserOpen)
+    {
+        complete (busyResult);
+        return;
+    }
+    chooserOpen = true;
+    auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+    kitTask = std::async (std::launch::async,
+        [safeEditor, operation = std::move (operation), complete]
+        {
+            juce::var result;
+            try { result = operation(); }
+            catch (...) { result = juce::var(); }
+            juce::MessageManager::callAsync ([safeEditor, result, complete]
+            {
+                if (auto* editor = safeEditor.getComponent())
+                {
+                    editor->chooserOpen = false;
+                    complete (result);
+                }
+            });
+        });
 }
 
 void HyperrealAudioProcessorEditor::openSampleChooser (int targetPad)
