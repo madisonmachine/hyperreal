@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 
 type Props = {
   label: string
@@ -20,6 +20,8 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
   format = String, scale = 'linear', accent = '#edbd79', disabled = false,
   resetValue }: Props) {
   const drag = useRef<{ pointer: number; y: number; position: number } | null>(null)
+  const control = useRef<HTMLDivElement>(null)
+  const wheelAction = useRef<(event: WheelEvent) => void>(() => {})
   const safeMin = Number.isFinite(min) ? min : 0
   const safeMax = Number.isFinite(max) ? Math.max(safeMin, max) : safeMin
   const logarithmic = scale === 'log' && safeMin > 0 && safeMax > safeMin
@@ -35,6 +37,24 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
     const next = clamp(Number(rounded.toFixed(6)), safeMin, safeMax)
     if (next !== value) onChange(next)
   }
+  wheelAction.current = event => {
+    if (disabled || event.deltaY === 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const direction = event.deltaY < 0 ? 1 : -1
+    const discrete = step >= 1 && safeMax - safeMin <= 4
+    const increment = event.shiftKey ? .001 : .01
+    const proposed = discrete ? value + direction * step
+      : fromPosition(toPosition(value) + direction * increment)
+    commit(Math.abs(proposed - value) < step * .5 ? value + direction * step : proposed)
+  }
+  useEffect(() => {
+    const element = control.current
+    if (!element) return
+    const wheel = (event: WheelEvent) => wheelAction.current(event)
+    element.addEventListener('wheel', wheel, { passive: false })
+    return () => element.removeEventListener('wheel', wheel)
+  }, [])
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled) return
     event.preventDefault()
@@ -81,7 +101,7 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
   const angle = (-135 + position * 270) * Math.PI / 180
   const markerX = 32 + Math.sin(angle) * 18
   const markerY = 32 - Math.cos(angle) * 18
-  return <div className={'rotary-control'+(disabled ? ' is-disabled' : '')}
+  return <div ref={control} className={'rotary-control'+(disabled ? ' is-disabled' : '')}
     role="slider" tabIndex={disabled ? -1 : 0} aria-label={label}
     aria-valuemin={safeMin} aria-valuemax={safeMax} aria-valuenow={value}
     aria-valuetext={format(value)} aria-disabled={disabled}

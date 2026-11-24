@@ -69,21 +69,44 @@ window.__JUCE__ = {
   postMessage(message) {
     const {eventId, payload} = JSON.parse(message);
     if (eventId !== '__juce__invoke') return;
-    const result = payload.name === 'getSnapshot' ? sample : null;
+    const result = payload.name === 'getSnapshot' ? sample : true;
     queueMicrotask(() => this.backend.emitByBackend('__juce__complete',
       JSON.stringify({promiseId: payload.resultId, result})));
   }
 };
 </script>
-""" if mode == "loaded-waveform" else ""
+""" if mode in ("loaded-waveform", "loaded-waveform-wheel", "mixer-wheel") else ""
         script = """
 <script>
 window.addEventListener('load', () => setTimeout(() => {
   const mode = MODE;
-  if (mode === 'mixer') document.querySelector('.mixer-open')?.click();
+  if (mode.startsWith('mixer')) document.querySelector('.mixer-open')?.click();
   if (mode === 'kits') document.querySelector('.kits-open')?.click();
   if (['amp', 'filter', 'lfo'].includes(mode)) document.querySelector('#tab-' + mode)?.click();
   setTimeout(() => {
+    const wheel = (selector, deltaY) => {
+      const element = document.querySelector(selector);
+      if (!element) return null;
+      const event = new WheelEvent('wheel', {deltaY, bubbles: true, cancelable: true});
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const interactions = {};
+    if (mode === 'mixer-main') {
+      const scroll = document.querySelector('.mixer-scroll');
+      scroll.scrollLeft = scroll.scrollWidth;
+    }
+    if (mode === 'mixer-wheel') {
+      interactions.scrollPrevented = wheel('.mixer-strip strong', 240);
+      interactions.scrollLeft = document.querySelector('.mixer-scroll').scrollLeft;
+      interactions.faderPrevented = wheel('.mixer-level-input', -120);
+      interactions.panPrevented = wheel('.mixer-pan input', -120);
+      interactions.scrollAfterFader = document.querySelector('.mixer-scroll').scrollLeft;
+    }
+    if (mode === 'loaded-waveform-wheel')
+      interactions.rotaryPrevented = wheel('.wave-tuning-controls .rotary-control', -120);
+    if (mode === 'master-wheel')
+      interactions.masterPrevented = wheel('.master-fader-track input', -120);
     setTimeout(() => {
       const box = selector => {
         const element = document.querySelector(selector);
@@ -114,6 +137,11 @@ window.addEventListener('load', () => setTimeout(() => {
         panReadout: document.querySelector('.mixer-pan output')?.textContent,
         masterGainReadout: document.querySelector('.master-fader>output')?.textContent,
         firstPadGainReadout: document.querySelector('.mixer-strip .mixer-level-heading output')?.textContent,
+        masterMeter: box('.master-meter'), masterFader: box('.master-fader-track input'),
+        mainFader: box('.mixer-master .mixer-level-input'),
+        padFader: box('.mixer-strip:not(.mixer-master) .mixer-level-input'),
+        zoomValue: document.querySelector('.wave-tuning-controls .rotary-control')?.getAttribute('aria-valuenow'),
+        interactions,
         wavePrimary: box('.wave-frame-controls .wave-control-row:first-child'),
         waveTuning: box('.wave-tuning-controls'),
         waveRotaries: Array.from(document.querySelectorAll('.wave-tuning-controls .rotary-label'))
@@ -182,8 +210,10 @@ def main() -> None:
         for width, height, mode in (
             (640, 700, "waveform"), (640, 700, "amp"),
             (640, 700, "filter"), (640, 700, "lfo"),
-            (640, 700, "loaded-waveform"),
-            (640, 700, "mixer"), (640, 700, "kits"),
+            (640, 700, "loaded-waveform"), (640, 700, "loaded-waveform-wheel"),
+            (640, 700, "mixer"), (640, 700, "mixer-wheel"),
+            (640, 700, "mixer-main"), (640, 700, "master-wheel"),
+            (640, 700, "kits"),
             (820, 900, "waveform"), (820, 900, "loaded-waveform"),
             (820, 900, "mixer"),
         ):
@@ -192,7 +222,9 @@ def main() -> None:
             viewport = result["viewport"]
             assert viewport == {"width": width, "height": height}, (mode, viewport)
             assert result["padCount"] == 16, (mode, "pad count", result)
-            assert result["masterGainReadout"] == "-8.0 dB", (mode, "master default", result)
+            if mode != "master-wheel":
+                assert result["masterGainReadout"] == "-8.0 dB", (mode, "master default", result)
+            assert abs(result["masterMeter"]["height"] - result["masterFader"]["height"]) < 1, result
             assert inside(result["lastPad"], viewport), (mode, "last pad clipped", result)
             assert inside(result["footer"], viewport), (mode, "footer clipped", result)
             panel_heights.setdefault((width, height), set()).add(result["panel"]["height"])
@@ -203,15 +235,31 @@ def main() -> None:
                 assert result["waveTuning"]["top"] >= result["wavePrimary"]["bottom"], result
                 assert result["waveRotaries"][:3] == ["ZOOM", "COARSE", "FINE"], result
                 assert "REVERSE" in result["waveActions"] and "SEMITONE SNAP" in result["waveActions"]
-            if mode == "mixer":
+            if mode == "loaded-waveform-wheel":
+                assert result["interactions"]["rotaryPrevented"] and result["zoomValue"] == "1", result
+            if mode == "master-wheel":
+                assert result["interactions"]["masterPrevented"], result
+                assert result["masterGainReadout"] != "-8.0 dB", result
+            if mode.startswith("mixer"):
                 assert inside(result["mixerDialog"], viewport), (mode, "Mixer clipped", result)
                 assert result["mixerScroll"]["scrollWidth"] > result["mixerScroll"]["clientWidth"]
                 assert result["mixerFlags"] == 32
-                assert result["gainTicks"] == 17 * 8 and result["panReadout"] == "C"
-                assert result["firstPadGainReadout"] == "-8.0 dB", result
+                assert result["gainTicks"] == 17 * 8
+                if mode != "mixer-wheel":
+                    assert result["panReadout"] == "C", result
+                if mode != "mixer-wheel":
+                    assert result["firstPadGainReadout"] == "-8.0 dB", result
                 expected = [0, 6, 12, 24, 36, 48, 60]
                 assert all(abs(actual - db / 60) < .02 for actual, db in
                            zip(result["gainTickPositions"], expected)), result
+            if mode == "mixer-wheel":
+                interaction = result["interactions"]
+                assert interaction["scrollPrevented"] and interaction["scrollLeft"] > 0, result
+                assert interaction["faderPrevented"] and interaction["panPrevented"], result
+                assert interaction["scrollAfterFader"] == interaction["scrollLeft"], result
+                assert result["firstPadGainReadout"] != "-8.0 dB" and result["panReadout"] != "C", result
+            if mode == "mixer-main":
+                assert result["mainFader"]["height"] > result["padFader"]["height"] + 60, result
             print(f"{width}x{height} {mode}: OK")
         assert all(len(heights) == 1 for heights in panel_heights.values()), panel_heights
     finally:

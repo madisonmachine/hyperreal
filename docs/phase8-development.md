@@ -64,6 +64,14 @@ Fresh Master and all 16 pad level parameters now start at 0.398 linear gain, app
 
 The production UI and Release VST3 built. The headless layout fixture confirms −8.0 dB readouts on Master and the first Mixer pad at both supported preview sizes. Native regression checks cover the fresh Master, all 16 fresh pad levels, and Clear Pad. Both CTest suites and synchronous pluginval strictness 5 with GUI tests skipped passed on the build and installed bundle. The per-user Cubase VST3 matches the Release bundle file for file; binary SHA-256 is EF00061A1783CAFA1A6B00B7000AF74842AFDE0FD8D3347DEEC48F406CD1E63A. The prior bundle is backed up under build/host-backup/pre-phase8-minus8-gain-2026-11-24_19-59-07.vst3.
 
+## Ninth slice: wheel control and integrated Master meter
+
+The Mixer strip area now translates vertical mouse-wheel movement into horizontal strip scrolling. When the pointer is over a slider, the wheel changes that slider instead of scrolling the Mixer. All rotary controls and range sliders in the editor support wheel adjustment; upward movement raises the value and downward movement lowers it. Shift applies a finer increment. Range listeners are registered as non-passive so wheel edits do not scroll the host editor. The main output fader in the Mixer uses its extra strip height, with a 210-pixel travel area compared with the 132-pixel pad faders.
+
+The Master Gain box now contains a single framed vertical stereo meter beside its fader. Separate left and right fills rise along a logarithmic peak scale through green, amber and red, with dB tick marks in the same frame and a red clip indication. Its outer height matches the Master slider at the default and compact sizes. The prior horizontal LED rows are removed.
+
+The production UI and Release VST3 built. Fourteen headless Edge cases checked the compact and default layouts, synthetic wheel interactions, horizontal Mixer movement, control adjustments, the extended main fader and the meter geometry. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on both the build and installed bundles. The installed per-user Cubase VST3 matches Release file for file; binary SHA-256 is B76E2EC1037663EFD5C167BBC05BDA84D371AD84D387380A5E408066AB266E30. The prior bundle is backed up under build/host-backup/pre-phase8-wheel-meter-2026-11-24_20-32-56.vst3. Cubase interaction and performance measurements remain pending.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

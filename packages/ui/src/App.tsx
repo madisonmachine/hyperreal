@@ -7,7 +7,9 @@ import LfoEditor from './LfoEditor'
 import MixerEditor from './MixerEditor'
 import PadContextMixer from './PadContextMixer'
 import KitsEditor from './KitsEditor'
-import GainScale, { faderToGain, formatGainDb, gainToFader } from './GainScale'
+import { faderToGain, formatGainDb, gainToFader } from './GainScale'
+import WheelRange from './WheelRange'
+import MasterMeter from './MasterMeter'
 
 const sameSnapshot = (left: Snapshot, right: Snapshot) => {
   if (Object.keys(left).length !== Object.keys(right).length
@@ -264,24 +266,11 @@ export default function App() {
       </span></div>)}</section>
       <label className="master-fader"><span>MASTER<br/>GAIN</span>
         <span className="master-fader-body">
-          <span className="master-fader-track"><input type="range" aria-label="Master gain" aria-valuetext={formatGainDb(snapshot.masterGain)} min="0" max="1" step="0.001" value={gainToFader(snapshot.masterGain)}
-            onChange={event => { const value = faderToGain(Number(event.target.value)); setSnapshot(current => ({ ...current, masterGain:value })); void setMasterGain(value) }} /><GainScale /></span>
-          <span className="master-leds">
-            {(['Left', 'Right'] as const).map(channel => {
-              const peak = channel === 'Left' ? snapshot.masterPeakLeft : snapshot.masterPeakRight
-              const clip = channel === 'Left' ? snapshot.masterClipLeft : snapshot.masterClipRight
-              return <span key={channel} className="master-led-row" role="meter"
-                aria-label={`${channel} master output peak`} aria-valuemin={0} aria-valuemax={1}
-                aria-valuenow={Math.min(1, peak)}
-                aria-valuetext={clip ? 'CLIP' : `${Math.round(peak * 100)}% peak`}>
-                <span className="master-led-label" aria-hidden="true">{channel[0]}</span>
-                {[0.02, 0.04, 0.08, 0.16, 0.32, 0.5, 0.707, 1].map((threshold, index) =>
-                  <span key={threshold} className={'master-led '+(index < 4 ? 'green ' : index < 6 ? 'amber ' : 'red ')
-                    + ((peak >= threshold || (index === 7 && clip)) ? 'is-lit ' : '')
-                    + (index === 7 && clip ? 'is-clipping' : '')} />)}
-              </span>
-            })}
-          </span>
+          <span className="master-fader-track"><WheelRange aria-label="Master gain" aria-valuetext={formatGainDb(snapshot.masterGain)}
+            min={0} max={1} step={0.001} wheelStep={1/60} value={gainToFader(snapshot.masterGain)}
+            onValueChange={position => { const value = faderToGain(position); setSnapshot(current => ({ ...current, masterGain:value })); void setMasterGain(value) }} />
+            <MasterMeter left={snapshot.masterPeakLeft} right={snapshot.masterPeakRight}
+              clipLeft={snapshot.masterClipLeft} clipRight={snapshot.masterClipRight} /></span>
         </span>
         <output>{formatGainDb(snapshot.masterGain)}</output>
       </label></div>
