@@ -15,7 +15,7 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
   const [searching, setSearching] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [missing, setMissing] = useState<{ entry: KitEntry; path: string; contentId: string } | null>(null)
+  const [missing, setMissing] = useState<{ entry: KitEntry; path: string; contentId: string; pad: number } | null>(null)
   const selectedEntry = entries.find(entry => `${entry.area}:${entry.id}` === selected)
 
   const refresh = async () => {
@@ -67,7 +67,8 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
     if (result?.error === 'UNSAVED_CHANGES') { setError(''); setPending({ kind: 'load', entry }) }
     else if (result?.missingPath && result.expectedContentId) {
       setPending(null)
-      setMissing({ entry, path: result.missingPath, contentId: result.expectedContentId })
+      setMissing({ entry, path: result.missingPath, contentId: result.expectedContentId,
+        pad: typeof result.missingPad === 'number' ? result.missingPad : -1 })
     }
     else if (result?.ok) { setPending(null); setMissing(null) }
   }
@@ -130,16 +131,27 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
       <button disabled={busy || selectedEntry?.area !== 'user'}
         onClick={() => selectedEntry && setPending({ kind: 'delete', entry: selectedEntry })}>DELETE</button>
     </div>
-    {missing && <div className="kits-confirm" role="group" aria-label="Missing kit sample">
-      <span>MISSING {missing.path} - choose the original sample to verify and repair a copy in My Kits.</span>
-      <button disabled={busy} onClick={() => void run(
-        () => relinkLibraryKit(missing.entry.area, missing.entry.id),
-        'Repaired copy saved in My Kits. Select it and load it.').then(result => {
-          if (result?.ok) { setSelected('user:' + result.id); setMissing(null) }
-        })}>RELINK SAMPLE</button>
-      <button disabled={busy} onClick={() => void search()}>SEARCH FOLDER</button>
-      {searching && <button onClick={() => void cancelKitSearch()}>CANCEL SEARCH</button>}
-      <button disabled={busy} onClick={() => setMissing(null)}>DISMISS</button>
+    {missing && <div className="kits-missing" role="group" aria-label="Missing kit sample">
+      <div className="kits-missing-pad" role="status" aria-label={missing.pad >= 0 ? `Kit pad ${missing.pad + 1} missing sample` : 'Kit sample missing'}>
+        <strong>{missing.pad >= 0 ? `PAD ${String(missing.pad + 1).padStart(2, '0')}` : 'KIT'}</strong>
+        <span>MISSING SAMPLE</span>
+      </div>
+      <div className="kits-missing-detail">
+        <strong>{missing.entry.name} needs its original sample.</strong>
+        <span>{missing.path}</span>
+        <small>SHA-256 {missing.contentId}</small>
+        <span>The current sound is unchanged. Relink a verified file or search a folder to save a repaired copy in My Kits.</span>
+      </div>
+      <div className="kits-missing-actions">
+        <button disabled={busy} onClick={() => void run(
+          () => relinkLibraryKit(missing.entry.area, missing.entry.id),
+          'Repaired copy saved in My Kits. Select it and load it.').then(result => {
+            if (result?.ok) { setSelected('user:' + result.id); setMissing(null) }
+          })}>RELINK SAMPLE</button>
+        <button disabled={busy} onClick={() => void search()}>SEARCH FOLDER</button>
+        {searching && <button onClick={() => void cancelKitSearch()}>CANCEL SEARCH</button>}
+        <button disabled={busy} onClick={() => setMissing(null)}>DISMISS</button>
+      </div>
     </div>}
     {pending && <div className="kits-confirm" role="alertdialog" aria-label="Confirm kit operation">
       <span>{pending.kind === 'load' ? 'Discard unsaved changes and load this kit?' : `Delete ${pending.entry.name} from My Kits?`}</span>

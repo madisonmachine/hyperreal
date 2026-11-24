@@ -31,7 +31,8 @@ public:
     void setStateInformation (const void* data, int size) override;
     bool savePortableKit (const juce::File& file, const juce::String& name,
                           juce::String& error);
-    bool loadPortableKit (const juce::File& file, juce::String& error);
+    bool loadPortableKit (const juce::File& file, juce::String& error,
+                          int* missingPad = nullptr);
     juce::var listKitLibrary() const;
     juce::var saveKitAs (const juce::var& command);
     juce::var saveCurrentKit();
@@ -40,6 +41,7 @@ public:
         juce::MemoryBlock hostState;
         juce::String id, name, area, revision;
         juce::String error, missingPath, expectedContentId;
+        int missingPad = -1;
         juce::uint64 signature = 0;
         juce::uint64 stateGeneration = 0;
     };

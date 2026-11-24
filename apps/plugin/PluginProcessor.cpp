@@ -822,10 +822,13 @@ bool HyperrealAudioProcessor::savePortableKit (const juce::File& file,
     return hyperreal::PortableKit::save (state, file, name, error);
 }
 
-bool HyperrealAudioProcessor::loadPortableKit (const juce::File& file, juce::String& error)
+bool HyperrealAudioProcessor::loadPortableKit (const juce::File& file,
+                                               juce::String& error, int* missingPad)
 {
     auto loaded = hyperreal::PortableKit::load (file, parameters);
     error = loaded.error;
+    if (missingPad != nullptr)
+        *missingPad = loaded.missingPad;
     if (! loaded.succeeded())
         return false;
     setStateInformation (loaded.hostState.getData(), static_cast<int> (loaded.hostState.getSize()));
@@ -1036,6 +1039,7 @@ HyperrealAudioProcessor::prepareLibraryKitLoad (const juce::var& command)
         prepared.error = loaded.error;
         prepared.missingPath = loaded.missingPath;
         prepared.expectedContentId = loaded.expectedContentId;
+        prepared.missingPad = loaded.missingPad;
         return prepared;
     }
     prepared.hostState = std::move (loaded.hostState);
@@ -1049,6 +1053,7 @@ juce::var HyperrealAudioProcessor::applyPreparedKitLoad (PreparedKitLoad&& prepa
         auto response = kitResponse (false, prepared.error);
         response.getDynamicObject()->setProperty ("missingPath", prepared.missingPath);
         response.getDynamicObject()->setProperty ("expectedContentId", prepared.expectedContentId);
+        response.getDynamicObject()->setProperty ("missingPad", prepared.missingPad);
         return response;
     }
     if (prepared.hostState.isEmpty()

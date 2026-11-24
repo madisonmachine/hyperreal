@@ -82,7 +82,7 @@ export async function readSnapshot(): Promise<Snapshot> {
   return nativeAvailable() ? await getNativeFunction('getSnapshot')() as Snapshot : demo
 }
 export type KitEntry = { area: 'factory'|'user'; id: string; name: string; modified: number }
-export type KitResult = { ok: boolean; error: string; id: string; missingPath?: string; expectedContentId?: string }
+export type KitResult = { ok: boolean; error: string; id: string; missingPath?: string; expectedContentId?: string; missingPad?: number }
 const unavailableKitResult: KitResult = { ok: false, error: 'Kit library is unavailable.', id: '' }
 export async function listKitLibrary(): Promise<KitEntry[]> {
   return nativeAvailable() ? await getNativeFunction('listKitLibrary')() as KitEntry[] : []

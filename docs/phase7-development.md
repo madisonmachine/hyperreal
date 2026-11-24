@@ -42,6 +42,16 @@ The Kits bridge now runs library enumeration, Save, Save As, Rename and Delete o
 
 The portable-kit regression now checks every host parameter, including output routing and pan, plus exact embedded sample-state data after exporting, deleting the source WAV and loading the kit. Numeric parameter comparison allows the small precision difference introduced by the JSON manifest. The Release VST3 build, both native CTest suites and pluginval strictness 5 passed. The per-user VST3 installed on 24 November 2026 matches the Release build by SHA-256 (661F135BDAE8600D6D8F509D313D78704A54DE7C9D263CE0C94F730BDDA49338); the previous bundle is backed up under build/host-backup/pre-async-kit-2026-11-24_03-22-04.vst3. Pluginval also passed against the installed bundle.
 
+## Seventh slice: missing-pad recovery and damaged kit safety
+
+When Load Kit finds a referenced sample missing from the bundle, the native result identifies its zero-based pad slot along with the relative media path and expected SHA-256 identifier. The Kits dialog shows that slot as a distinct missing-sample pad tile, with the file details, relink and folder-search actions, and an explicit reminder that the active sound is unchanged. A repair still creates a new My Kit, leaving the damaged source intact. If several samples are missing, loading reports the first; Search Folder can repair several in one transaction.
+
+The native regression checks the missing-pad number, rejects media whose bytes do not match the manifest content identifier, and refuses a future kit schema without changing the active sample. Existing native fixtures cover migration of older supported host-state envelopes. Portable kits begin at schema 1, so there is no earlier portable-kit schema to migrate. The production UI and Release VST3 built, both CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (F691CCBAEB0462F5FE3F7F7EC45681B08929B93EC34047D4C750CB7FE3F18D9B); the prior bundle is backed up under build/host-backup/pre-missing-pad-2026-11-24_03-30-27.vst3.
+
+## Eighth slice: dense host-state measurement
+
+A reproducible native fixture loads a ten-second, 44.1 kHz mono WAV into pad 1, copies it to the other 15 pads, serializes the full host state, restores it in a new processor and verifies that all 16 pads are ready. On this Windows NT 10.0.26300.0 machine with an AMD Ryzen 7 3700X and 16 GB RAM, the Release fixture produced 28,259,548 bytes; serialization took 119 ms and restore took 76 ms in one run. These are local reference timings, not DAW latency guarantees or release budgets. The fixture runs with the native state suite and does not depend on user sample paths.
+
 ## Remaining Phase 7 work
 
-Add a distinct missing-sample pad state and extend validation for corrupted media, older kit migrations and large-state performance. The DAW restart, moved-media and second-profile checks belong to the agreed Phase 9 entry test pass. Phase 7 is in progress.
+The DAW restart, moved-original-media, second-profile kit, and host acceptance checks remain in the agreed pass before Phase 9. Phase 7 implementation and native validation are complete as far as this environment allows; DAW portability acceptance is pending.

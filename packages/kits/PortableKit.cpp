@@ -423,6 +423,7 @@ PortableKit::LoadResult PortableKit::load (
             result.error = "Kit sample media is missing.";
             result.missingPath = path;
             result.expectedContentId = expectedHash;
+            result.missingPad = pad;
             return result;
         }
         juce::MemoryBlock media;

@@ -607,8 +607,10 @@ int main()
             return 1;
     }
     const auto beforeFailure = kitRecall.getSnapshot().getProperty ("sampleRevision", -1);
-    if (kitRecall.loadPortableKit (incompleteKit, kitError)
+    int missingPad = -1;
+    if (kitRecall.loadPortableKit (incompleteKit, kitError, &missingPad)
         || ! kitError.containsIgnoreCase ("missing")
+        || missingPad != 0
         || kitRecall.getSnapshot().getProperty ("sampleRevision", -1) != beforeFailure)
     {
         std::cerr << "Incomplete portable kit replaced the active sample\n";
@@ -627,6 +629,27 @@ int main()
     static_cast<char*> (wrongBytes.getData())[wrongBytes.getSize() - 1] ^= 1;
     if (! wrongMedia.replaceWithData (wrongBytes.getData(), wrongBytes.getSize()))
         return 1;
+    const auto corruptKit = file.getSiblingFile ("hyperreal-corrupt-media.hrkit");
+    {
+        juce::ZipFile::Builder builder;
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              manifestBytes.getData(), manifestBytes.getSize(), false),
+                          0, "manifest.json", juce::Time::getCurrentTime());
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              wrongBytes.getData(), wrongBytes.getSize(), false),
+                          0, "media/pad-01.hrsa", juce::Time::getCurrentTime());
+        auto stream = std::unique_ptr<juce::FileOutputStream> (corruptKit.createOutputStream());
+        if (stream == nullptr || ! builder.writeToStream (*stream, nullptr))
+            return 1;
+    }
+    if (kitRecall.loadPortableKit (corruptKit, kitError)
+        || ! kitError.containsIgnoreCase ("content identifier")
+        || kitRecall.getSnapshot().getProperty ("sampleRevision", -1) != beforeFailure)
+    {
+        std::cerr << "Corrupted kit media was accepted or changed the active sound\n";
+        return 1;
+    }
+    corruptKit.deleteFile();
     if (kitRecall.relinkPortableKit (incompleteKit, wrongMedia,
                                      repairedKit, kitError)
         || repairedKit.existsAsFile()
@@ -754,6 +777,30 @@ int main()
         return 1;
     }
     unsafeKit.deleteFile();
+    const auto futureKit = file.getSiblingFile ("hyperreal-future-schema.hrkit");
+    {
+        auto futureManifest = juce::JSON::parse (juce::String::fromUTF8 (
+            static_cast<const char*> (manifestBytes.getData()),
+            static_cast<int> (manifestBytes.getSize())));
+        futureManifest.getDynamicObject()->setProperty ("schemaVersion", 2);
+        const auto futureBytes = juce::JSON::toString (futureManifest);
+        juce::ZipFile::Builder builder;
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              futureBytes.toRawUTF8(), static_cast<size_t> (futureBytes.getNumBytesAsUTF8()),
+                              true),
+                          0, "manifest.json", juce::Time::getCurrentTime());
+        auto stream = std::unique_ptr<juce::FileOutputStream> (futureKit.createOutputStream());
+        if (stream == nullptr || ! builder.writeToStream (*stream, nullptr))
+            return 1;
+    }
+    if (kitRecall.loadPortableKit (futureKit, kitError)
+        || ! kitError.containsIgnoreCase ("unsupported future schema")
+        || kitRecall.getSnapshot().getProperty ("sampleRevision", -1) != beforeFailure)
+    {
+        std::cerr << "Future kit schema was accepted or changed the active sound\n";
+        return 1;
+    }
+    futureKit.deleteFile();
     incompleteKit.deleteFile();
     kitFile.deleteFile();
 
@@ -1273,6 +1320,62 @@ int main()
         std::cerr << "Pad-click MIDI note-off was not emitted\n";
         return 1;
     }
+
+    // A dense synthetic kit gives a reproducible host-state size and restore-time
+    // measurement without depending on any user sample folder or DAW.
+    constexpr int denseFrames = 441000;
+    const auto denseSample = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                 .getChildFile ("hyperreal-dense-state-" + juce::Uuid().toString() + ".wav");
+    {
+        std::ofstream wav (denseSample.getFullPathName().toStdString(), std::ios::binary);
+        wav.write ("RIFF", 4);
+        write32 (wav, 36 + denseFrames * 2);
+        wav.write ("WAVEfmt ", 8);
+        write32 (wav, 16);
+        write16 (wav, 1);
+        write16 (wav, 1);
+        write32 (wav, 44100);
+        write32 (wav, 88200);
+        write16 (wav, 2);
+        write16 (wav, 16);
+        wav.write ("data", 4);
+        write32 (wav, denseFrames * 2);
+        for (int frame = 0; frame < denseFrames; ++frame)
+            write16 (wav, static_cast<unsigned int> (
+                static_cast<int> (std::sin (frame * 0.173) * 16000.0)));
+    }
+    auto dense = std::make_unique<HyperrealAudioProcessor>();
+    dense->requestSampleLoad (denseSample);
+    if (! waitForReady (*dense) || ! dense->copyPad (0))
+        return 1;
+    for (int pad = 1; pad < SampleEngine::padCount; ++pad)
+        if (! dense->pastePad (pad))
+            return 1;
+    juce::MemoryBlock denseState;
+    const auto saveStart = std::chrono::steady_clock::now();
+    dense->getStateInformation (denseState);
+    const auto saveEnd = std::chrono::steady_clock::now();
+    auto denseRecall = std::make_unique<HyperrealAudioProcessor>();
+    denseRecall->setStateInformation (denseState.getData(), static_cast<int> (denseState.getSize()));
+    const auto loadEnd = std::chrono::steady_clock::now();
+    for (int pad = 0; pad < SampleEngine::padCount; ++pad)
+        if (! denseRecall->selectPad (pad)
+            || denseRecall->getSnapshot().getProperty ("status", {}).toString() != "ready")
+        {
+            std::cerr << "Dense host state lost a pad on restore\n";
+            return 1;
+        }
+    denseSample.deleteFile();
+    if (denseState.getSize() < 20 * 1024 * 1024)
+    {
+        std::cerr << "Dense host-state fixture was unexpectedly small\n";
+        return 1;
+    }
+    std::cout << "Dense host state: " << denseState.getSize() << " bytes, save "
+              << std::chrono::duration_cast<std::chrono::milliseconds> (saveEnd - saveStart).count()
+              << " ms, restore "
+              << std::chrono::duration_cast<std::chrono::milliseconds> (loadEnd - saveEnd).count()
+              << " ms\n";
 
     std::cout << "Processor state smoke passed\n";
     return 0;

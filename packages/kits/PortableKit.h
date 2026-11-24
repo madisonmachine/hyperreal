@@ -15,6 +15,7 @@ public:
         juce::String error;
         juce::String missingPath;
         juce::String expectedContentId;
+        int missingPad = -1;
         bool succeeded() const noexcept { return error.isEmpty(); }
     };
 
