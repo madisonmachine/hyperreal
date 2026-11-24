@@ -216,6 +216,7 @@ private:
     std::atomic<bool> callbackActive { false };
     std::array<std::atomic<unsigned int>, padCount> auditionCounters {};
     std::array<std::atomic<unsigned int>, padCount> midiTriggerCounters {};
+    std::array<std::atomic<float>, padCount> midiTriggerVelocities {};
     std::array<std::atomic<int>, padCount> playbackFrames {};
     std::array<std::atomic<float>, padCount> playbackSpeeds {};
     std::atomic<bool> transportStopRequested { false };

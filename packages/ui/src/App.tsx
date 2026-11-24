@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { audition, cancelLoad, chooseSample, clearPad, copyPad, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setMixerMetering, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
 import WaveformEditor from './WaveformEditor'
 import AmplitudeEditor from './AmplitudeEditor'
@@ -11,7 +11,7 @@ import KitsEditor from './KitsEditor'
 const initial: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
+    index, midiNote: index + 36, midiTriggerCount: 0, midiVelocity: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
   })),
   sampleName: '', status: 'empty', message: '', durationSeconds: 0,
   sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
@@ -33,6 +33,8 @@ export default function App() {
   const [swapTarget, setSwapTarget] = useState(1)
   const [pending, setPending] = useState<{ kind: 'paste'|'swap'|'clear'; pad: number; otherPad?: number } | null>(null)
   const [context, setContext] = useState<{ pad: number; x: number; y: number } | null>(null)
+  const contextFirst = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (context) contextFirst.current?.focus() }, [context])
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
   const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
   const [kitsOpen, setKitsOpen] = useState(false)
@@ -182,14 +184,16 @@ export default function App() {
         onDrop={event => { event.preventDefault(); event.stopPropagation(); handleDroppedFile(pad.index, event.dataTransfer.files[0]) }}>
       <button
         data-pad-index={pad.index}
-        className={'pad '+(pad.index === selected ? 'selected ' : '')+(pad.status === 'ready' ? 'loaded ' : '')+(pad.muted ? 'muted ' : '')+(pad.solo ? 'solo ' : '')+(pad.midiActive ? 'midi-trigger ' : '')+(auditionFlash === pad.index ? 'audition-trigger' : '')}
+        className={'pad '+pad.status+' '+(pad.index === selected ? 'selected ' : '')+(pad.status === 'ready' ? 'loaded ' : '')+(pad.muted ? 'muted ' : '')+(pad.solo ? 'solo ' : '')+(pad.output > 0 ? 'routed ' : '')+(pad.midiActive ? 'midi-trigger ' : '')+(auditionFlash === pad.index ? 'audition-trigger' : '')}
+        style={{ '--strike-strength': Math.max(0, Math.min(1, pad.midiVelocity ?? 1)) } as CSSProperties}
         onClick={() => { setContext(null); setPending(null); setOperationError(''); void selectPad(pad.index); if (pad.status === 'ready') { void audition(pad.index); setAuditionFlash(pad.index); window.clearTimeout(auditionTimer.current); auditionTimer.current = window.setTimeout(() => setAuditionFlash(null), 180) } }}
-        onContextMenu={event => { event.preventDefault(); setPending(null); setContext({ pad: pad.index, x: event.clientX, y: event.clientY }); void selectPad(pad.index) }}
-        aria-label={'Pad '+(pad.index+1)+', MIDI note '+pad.midiNote+', '+pad.status+(pad.muted ? ', muted' : '')+(pad.solo ? ', solo' : '')+'; left-click to audition, right-click for options'}
+        onContextMenu={event => { event.preventDefault(); setPending(null); const bounds = event.currentTarget.getBoundingClientRect(); setContext({ pad: pad.index, x: event.clientX || bounds.left + 20, y: event.clientY || bounds.top + 20 }); void selectPad(pad.index) }}
+        onKeyDown={event => { if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') { event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); setPending(null); setContext({ pad: pad.index, x: bounds.left + 20, y: bounds.top + 20 }); void selectPad(pad.index) } }}
+        aria-label={'Pad '+(pad.index+1)+', MIDI note '+pad.midiNote+', '+pad.status+(pad.muted ? ', muted' : '')+(pad.solo ? ', solo' : '')+(pad.output > 0 ? ', output pad '+pad.output+(pad.outputActive ? '' : ' inactive') : ', main output')+(pad.status === 'ready' ? '; Enter to audition' : '; Enter to select')+', Shift F10 for options'}
         aria-pressed={pad.index === selected}>
         <span>{String(pad.index+1).padStart(2,'0')} · {dropProgress?.pad === pad.index ? 'IMPORT '+dropProgress.percent+'%' : pad.midiActive ? 'MIDI' : auditionFlash === pad.index ? 'AUDITION' : pad.status.toUpperCase()}</span>
         <b>{pad.sampleName || 'UNASSIGNED'}</b>
-        <span>MIDI {pad.midiNote}</span>
+        <span className="pad-foot"><span>MIDI {pad.midiNote}</span>{pad.output > 0 && <span className={'pad-route'+(!pad.outputActive ? ' is-inactive' : '')}>OUT {String(pad.output).padStart(2, '0')}{!pad.outputActive && ' OFF'}</span>}</span>
       </button>
       <span className="pad-toggles">
         <button type="button" className={'pad-toggle mute'+(pad.muted ? ' is-on' : '')}
@@ -224,14 +228,16 @@ export default function App() {
       </label></div>
     {context && <>
       <div className="context-dismiss" onClick={() => { setContext(null); setPending(null) }} />
-      <div className="pad-context" role="menu" aria-label={'Pad '+(context.pad+1)+' options'} style={{ left: Math.max(8, Math.min(context.x, window.innerWidth - 210)), top: Math.max(8, Math.min(context.y, window.innerHeight - 520)) }}>
+      <div className="pad-context" role="dialog" aria-label={'Pad '+(context.pad+1)+' options'}
+        onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setContext(null); setPending(null); document.querySelector<HTMLButtonElement>(`[data-pad-index="${context.pad}"]`)?.focus() } }}
+        style={{ left: Math.max(8, Math.min(context.x, window.innerWidth - 210)), top: Math.max(8, Math.min(context.y, window.innerHeight - 520)) }}>
         <strong>PAD {String(context.pad+1).padStart(2,'0')}</strong>
         {pending ? <>
           <p>CONFIRM {pending.kind.toUpperCase()} PAD {String(pending.pad+1).padStart(2,'0')}{pending.otherPad !== undefined ? ' WITH '+String(pending.otherPad+1).padStart(2,'0') : ''}?</p>
-          <button onClick={() => void confirmOperation()}>CONFIRM</button>
+          <button ref={contextFirst} onClick={() => void confirmOperation()}>CONFIRM</button>
           <button onClick={() => setPending(null)}>CANCEL</button>
         </> : <>
-          <button onClick={() => { void chooseSample(context.pad); setContext(null) }}>LOAD SAMPLE</button>
+          <button ref={contextFirst} onClick={() => { void chooseSample(context.pad); setContext(null) }}>LOAD SAMPLE</button>
           <PadContextMixer key={context.pad} snapshot={snapshot} pad={context.pad} />
           <label>OUTPUT <select value={snapshot.pads[context.pad].output}
             onChange={event => changeOutput(context.pad, Number(event.target.value))}>

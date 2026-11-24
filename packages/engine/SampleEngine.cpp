@@ -27,6 +27,7 @@ SampleEngine::SampleEngine()
         activeSamples[pad].store (nullptr);
         auditionCounters[pad].store (0);
         midiTriggerCounters[pad].store (0);
+        midiTriggerVelocities[pad].store (0.0f);
         playbackFrames[pad].store (-1);
         playbackSpeeds[pad].store (0.0f);
         freeLfoPhases[pad] = 0.0;
@@ -798,6 +799,8 @@ void SampleEngine::process (juce::AudioBuffer<float>& output, const juce::MidiBu
             if (pad >= 0 && pad < padCount)
             {
                 midiTriggerCounters[pad].fetch_add (1, std::memory_order_relaxed);
+                midiTriggerVelocities[pad].store (midiMessage.getFloatVelocity(),
+                                                   std::memory_order_relaxed);
                 startVoice (pad, midiMessage.getFloatVelocity(), false,
                             midiMessage.getChannel(), settings);
             }
@@ -891,6 +894,8 @@ juce::var SampleEngine::getSnapshot (int selectedPad) const
         item->setProperty ("midiNote", firstMidiNote + pad);
         item->setProperty ("midiTriggerCount", static_cast<juce::int64> (
             midiTriggerCounters[pad].load (std::memory_order_relaxed)));
+        item->setProperty ("midiVelocity", midiTriggerVelocities[pad].load (
+            std::memory_order_relaxed));
         item->setProperty ("status", status[pad]);
         item->setProperty ("sampleName", current[pad] != nullptr ? current[pad]->name : juce::String());
         pads.add (juce::var (item));

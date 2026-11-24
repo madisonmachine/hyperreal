@@ -146,7 +146,9 @@ int main()
     if (midiPads == nullptr
         || static_cast<int> (midiPads->getReference (0).getProperty ("midiTriggerCount", 0)) != 1
         || static_cast<int> (midiPads->getReference (1).getProperty ("midiTriggerCount", 0)) != 1
-        || static_cast<int> (midiPads->getReference (2).getProperty ("midiTriggerCount", 0)) != 0)
+        || static_cast<int> (midiPads->getReference (2).getProperty ("midiTriggerCount", 0)) != 0
+        || std::abs (static_cast<double> (
+               midiPads->getReference (0).getProperty ("midiVelocity", 0.0)) - 1.0) > 0.001)
     {
         std::cerr << "Per-pad MIDI activity counters failed\n";
         return 41;
@@ -635,7 +637,14 @@ int main()
         midi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (127)), 0);
     midi.addEvent (juce::MidiMessage::noteOn (1, 36, static_cast<juce::uint8> (64)), 0);
     restored.process (audio, midi, settings);
-    if (! near (audio.getSample (0, 0), 39.0f))
+    const auto velocitySnapshot = restored.getSnapshot (0);
+    const auto velocityPadList = velocitySnapshot.getProperty ("pads", {});
+    const auto* velocityPads = velocityPadList.getArray();
+    if (! near (audio.getSample (0, 0), 39.0f)
+        || velocityPads == nullptr
+        || std::abs (static_cast<double> (
+               velocityPads->getReference (0).getProperty ("midiVelocity", 0.0))
+               - 64.0 / 127.0) > 0.01)
     {
         std::cerr << "Full fade-tail pool cut off an active voice\n";
         return 45;

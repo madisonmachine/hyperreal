@@ -10,6 +10,14 @@ A footer control switches between Full View and Lightweight View and remembers t
 
 The production UI and Release VST3 built. Both native CTest suites and pluginval strictness 5 passed against the build and installed bundle. The per-user VST3 installed for Cubase on 24 November 2026 matches the Release binary by SHA-256 (984EC0747055F58705663998D3EF9FF460EA6D74E8E605E20EE0B54F097BA640). The previous bundle is backed up under build/host-backup/pre-phase8-resize-2026-11-24_15-58-53.vst3. Cubase resize and visual inspection remain unverified until the agreed host pass.
 
+## Second slice: expressive pad states and keyboard options
+
+The audio engine now publishes the velocity of the most recent MIDI note-on for each pad alongside its existing trigger counter. This uses one relaxed atomic store per note-on and adds no allocation or UI work to the callback. The editor uses that value to scale a brief lilac activity outline. A direct pad click still lights immediately, independently of audio processing. The pad surface now distinguishes empty, loading and error states, keeps selected and muted states legible, and shows a small output badge for pads routed away from Main, including an inactive-bus indication.
+
+Pad buttons expose their state and output in their accessible label. Enter selects an empty pad or auditions a loaded one. Shift+F10 or the Context Menu key opens the pad options, focuses the first action, and Escape returns focus to the pad. The native regression checks full and partial MIDI velocity in the snapshot. The production UI and Release VST3 built, both native CTest suites and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (A0CD43F71F01879F133604DC9AC14E84F447718ECB954F5B028E20C544FA0130); the prior bundle is backed up under build/host-backup/pre-phase8-pad-states-2026-11-24_16-17-55.vst3.
+
+A noninteractive headless Edge render returned a blank page in this environment, so it did not verify the visual result. Cubase visual inspection remains pending; no mouse-based Computer Use was performed.
+
 ## Remaining Phase 8 work
 
-Refine the chassis and pad visuals against the brief, verify responsive layout and keyboard use at the supported sizes, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the existing 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.
+Refine the chassis and controls against the brief, verify responsive layout and keyboard use at supported sizes in the host, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.
