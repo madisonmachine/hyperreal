@@ -53,6 +53,7 @@ export default function App() {
   useEffect(() => { if (context) contextFirst.current?.focus() }, [context])
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
   const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
+  const [mixerExpanded, setMixerExpanded] = useState(false)
   const [editorVisible, setEditorVisible] = useState(() => !document.hidden)
   useEffect(() => {
     const update = () => setEditorVisible(!document.hidden)
@@ -189,13 +190,14 @@ export default function App() {
               document.getElementById(`tab-${next}`)?.focus()
             }}>{label}</button>)}
       </div>
-      <div className="display-tab-panel" id="editing-panel" role="tabpanel"
+      <div className={'display-tab-panel'+(activeTab === 'mixer' && mixerExpanded ? ' mixer-expanded' : '')} id="editing-panel" role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}>
         {activeTab === 'waveform' && <WaveformEditor key={selected} snapshot={snapshot} visible={editorVisible} />}
         {activeTab === 'amp' && <AmplitudeEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'filter' && <FilterEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'lfo' && <LfoEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'mixer' && <MixerEditor snapshot={snapshot}
+          expanded={mixerExpanded} onToggleExpanded={() => setMixerExpanded(value => !value)}
           onFlag={togglePadFlag}
           onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />}
       </div>

@@ -38,6 +38,14 @@ The editor still polls native snapshots at the selected Full View or Lightweight
 
 The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (1F3C3DB364FBC0A856911EAC06932FD67334A3BCC45DBDC140D92A4D12EB1D42); the previous bundle is backed up under build/host-backup/pre-phase8-idle-render-2026-11-24_18-36-24.vst3.
 
+## Sixth slice: verified compact layout and Mixer expansion
+
+A headless Edge render of the production UI now works with a local HTTP server that serves JavaScript as `text/javascript`. The earlier blank preview was caused by Windows Python MIME detection serving `.js` as `text/plain`. Using this noninteractive render, the Waveform, Mixer and Kits views were inspected at 640 × 700, and Waveform and Mixer at 820 × 900. The Kits dialog stays within the compact viewport. The first render exposed a clipped footer at 640 × 700 and a Mixer panel that pushed the fourth pad row below both viewports.
+
+The short-window layout now reduces pad and chassis spacing so all 16 pads and the Lightweight View switch fit at 640 × 700. Mixer defaults to a height-capped display panel with its own vertical scroll, retaining horizontal strip scrolling; a visible Expand/Compact button opens the full-height strips when detailed mixing is needed. Headless renders verified all pads and the footer in compact Mixer, the pan and mute controls after scrolling the compact panel, and the full strips in expanded Mixer. The same 2D UI rendered with Edge's GPU disabled, which supports but does not prove the WebView2 graphics fallback requirement.
+
+The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (9A875D4951087C46C8EF32A37B6B5132DD452A1F9A0234202BE6E900B54C1F4B); the previous bundle is backed up under build/host-backup/pre-phase8-compact-mixer-2026-11-24_18-49-04.vst3.
+
 ## Remaining Phase 8 work
 
-Refine the chassis and controls against the brief, verify responsive layout, reset gestures and keyboard use at supported sizes in the host, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.
+Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

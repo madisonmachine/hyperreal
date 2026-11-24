@@ -2,7 +2,7 @@
 import { setPadMixer, type PadSnapshot, type Snapshot } from './bridge'
 import { useShapingControls } from './useShapingControls'
 
-type Props = { snapshot: Snapshot; onFlag: (pad: number, flag: 'muted'|'solo') => void; onMasterGain: (value: number) => void }
+type Props = { snapshot: Snapshot; onFlag: (pad: number, flag: 'muted'|'solo') => void; onMasterGain: (value: number) => void; expanded: boolean; onToggleExpanded: () => void }
 const thresholds = [1, .85, .7, .5, .35, .22, .13, .07, .03, .01]
 
 function LevelFader({ label, value, peak, clip, onChange }: {
@@ -28,7 +28,7 @@ function LevelFader({ label, value, peak, clip, onChange }: {
   </div>
 }
 
-function MixerStrip({ snapshot, pad, onFlag }: Omit<Props, 'onMasterGain'> & { pad: PadSnapshot }) {
+function MixerStrip({ snapshot, pad, onFlag }: Pick<Props, 'snapshot'|'onFlag'> & { pad: PadSnapshot }) {
   const { values, error, change } = useShapingControls<{ level: number; pan: number }>(snapshot,
     current => ({ level: current.pads[pad.index].level, pan: current.pads[pad.index].pan }),
     setPadMixer, 'MIXER', pad.index)
@@ -54,7 +54,7 @@ function MixerStrip({ snapshot, pad, onFlag }: Omit<Props, 'onMasterGain'> & { p
   </div>
 }
 
-export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
+export default function MixerEditor({ snapshot, onFlag, onMasterGain, expanded, onToggleExpanded }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
@@ -75,6 +75,8 @@ export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
   const move = (direction: number) => scroller.current?.scrollBy({ left: direction * 330, behavior: 'smooth' })
   return <div className="mixer-editor">
     <div className="mixer-navigation"><span>PAD MIXER</span><div>
+      <button type="button" className="mixer-expand" aria-pressed={expanded}
+        onClick={onToggleExpanded}>{expanded ? 'COMPACT' : 'EXPAND'}</button>
       <button type="button" aria-label="Scroll mixer left" disabled={!canScrollLeft} onClick={() => move(-1)}>◀</button>
       <button type="button" aria-label="Scroll mixer right" disabled={!canScrollRight} onClick={() => move(1)}>▶</button>
     </div></div>

@@ -160,6 +160,7 @@ header{margin-bottom:11px}
 .mixer-navigation>div{display:flex;gap:5px}
 .mixer-navigation button{width:29px;height:22px;padding:0;background:#293226;border:1px solid #938367;color:#f4ce8b;cursor:pointer}
 .mixer-navigation button:disabled{opacity:.35;cursor:default}
+.mixer-navigation .mixer-expand{width:auto;min-width:55px;padding:0 4px;font-size:9px}
 .mixer-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-color:#b08a57 #172016;scrollbar-width:auto}
 .mixer-scroll:focus-visible{outline:2px solid #f4ce8b;outline-offset:-2px}
 .mixer-strips{display:flex;align-items:stretch;gap:7px;width:max-content;min-width:100%;padding-bottom:5px}
@@ -234,3 +235,27 @@ body{min-width:0}
 .pad:focus-visible{outline:2px solid #fbd28b;outline-offset:3px}
 .is-lightweight .pad.midi-trigger::after{box-shadow:none}
 @media(max-width:700px){.pad-route{font-size:8px!important;padding:1px 2px}.pad-foot{gap:2px}}
+
+/* Keep the whole performance surface and view switch visible at short host sizes. */
+@media(max-height:740px){
+  .chassis{padding-top:12px;padding-bottom:10px}
+  header{margin-bottom:8px}
+  .pad-settings{margin:10px 0 10px;padding-top:7px;padding-bottom:7px}
+  .performance-surface{margin-top:10px}
+  .performance-surface .pads{gap:6px}
+  .performance-surface .pad-cell .pad{height:58px;padding:6px}
+  .master-fader{padding-top:6px;padding-bottom:6px;gap:4px}
+  .master-fader-body{min-height:176px}
+  .master-fader-body input[type=range]{height:154px}
+  footer{margin-top:12px}
+}
+
+/* Mixer controls scroll within the display so the pad grid remains in view. */
+.display-tab-panel:has(.mixer-editor){min-height:0;max-height:230px;overflow-x:hidden;overflow-y:auto}
+.display-tab-panel.mixer-expanded:has(.mixer-editor){max-height:none;overflow:visible}
+@media(max-height:740px){
+  .display-tab-panel:has(.mixer-editor){max-height:120px}
+  .display-tab-panel.mixer-expanded:has(.mixer-editor){max-height:none;overflow:visible}
+  .mixer-navigation>span::after{content:" · SCROLL ↓";color:#bfa878;font-size:9px}
+  .mixer-expanded .mixer-navigation>span::after{content:""}
+}
