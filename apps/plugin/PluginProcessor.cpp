@@ -875,6 +875,34 @@ juce::var HyperrealAudioProcessor::exportLibraryKit (
     return kitResponse (true);
 }
 
+bool HyperrealAudioProcessor::relinkPortableKit (
+    const juce::File& source, const juce::File& candidate,
+    const juce::File& destination, juce::String& error)
+{
+    return hyperreal::PortableKit::relinkMissing (
+        source, candidate, destination, parameters, error);
+}
+
+juce::var HyperrealAudioProcessor::relinkLibraryKit (
+    const juce::var& command, const juce::File& candidate)
+{
+    if (! command.isObject()
+        || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 13
+        || ! command.getProperty ("id", {}).isString()
+        || ! command.getProperty ("area", {}).isString())
+        return kitResponse (false, "Invalid Relink Kit request.");
+    const auto areaName = command.getProperty ("area", {}).toString();
+    if (areaName != "factory" && areaName != "user")
+        return kitResponse (false, "Invalid kit library area.");
+    const auto area = areaName == "factory" ? hyperreal::KitLibrary::Area::factory
+                                            : hyperreal::KitLibrary::Area::user;
+    juce::String id, error;
+    if (! kitLibrary.relinkMissing (area, command.getProperty ("id", {}).toString(),
+                                    candidate, parameters, id, error))
+        return kitResponse (false, error);
+    return kitResponse (true, {}, id);
+}
+
 juce::var HyperrealAudioProcessor::saveKitAs (const juce::var& command)
 {
     if (! command.isObject() || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 13

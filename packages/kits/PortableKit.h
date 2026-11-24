@@ -22,6 +22,10 @@ public:
                       const juce::String& name, juce::String& error);
     static LoadResult load (const juce::File& source,
                             juce::AudioProcessorValueTreeState& parameterTemplate);
+    static bool relinkMissing (const juce::File& source, const juce::File& candidate,
+                               const juce::File& destination,
+                               juce::AudioProcessorValueTreeState& parameterTemplate,
+                               juce::String& error);
     static juce::String inspectName (const juce::File& source);
 };
 }

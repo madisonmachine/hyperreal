@@ -1,4 +1,5 @@
 #include "PortableKit.h"
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -465,6 +466,131 @@ PortableKit::LoadResult PortableKit::load (
     }
     output.flush();
     return result;
+}
+
+bool PortableKit::relinkMissing (
+    const juce::File& source, const juce::File& candidate,
+    const juce::File& destination, juce::AudioProcessorValueTreeState& parameterTemplate,
+    juce::String& error)
+{
+    error.clear();
+    if (source == destination || source.isSymbolicLink() || candidate.isSymbolicLink()
+        || ! candidate.existsAsFile() || candidate.getSize() > maxMediaBytes + 512)
+    {
+        error = "Choose a regular sample file under 128 MB and a new destination.";
+        return false;
+    }
+    auto missing = load (source, parameterTemplate);
+    if (missing.missingPath.isEmpty() || missing.expectedContentId.isEmpty())
+    {
+        error = missing.succeeded() ? "This kit has no missing media." : missing.error;
+        return false;
+    }
+
+    juce::MemoryBlock media;
+    if (candidate.hasFileExtension (".hrsa"))
+    {
+        if (! candidate.loadFileAsData (media))
+        {
+            error = "Could not read the selected media file.";
+            return false;
+        }
+    }
+    else if (candidate.hasFileExtension (".wav;.aif;.aiff;.flac"))
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        auto reader = std::unique_ptr<juce::AudioFormatReader> (formats.createReaderFor (candidate));
+        if (reader == nullptr || reader->numChannels < 1 || reader->numChannels > 2
+            || ! std::isfinite (reader->sampleRate) || reader->sampleRate <= 0.0
+            || reader->sampleRate > 384000.0 || reader->lengthInSamples < 1
+            || reader->lengthInSamples > reader->sampleRate * 60.0
+            || reader->lengthInSamples > std::numeric_limits<int>::max()
+            || reader->lengthInSamples * static_cast<juce::int64> (reader->numChannels) * 4
+                > maxMediaBytes)
+        {
+            error = "Selected audio is outside the supported sample limits.";
+            return false;
+        }
+        const auto frames = static_cast<int> (reader->lengthInSamples);
+        juce::AudioBuffer<float> audio (static_cast<int> (reader->numChannels), frames);
+        if (! reader->read (&audio, 0, frames, 0, true, true))
+        {
+            error = "Could not decode the selected audio.";
+            return false;
+        }
+        juce::MemoryOutputStream output (media, false);
+        output.writeByte (1);
+        output.writeString (candidate.getFileName());
+        output.writeDouble (reader->sampleRate);
+        output.writeInt (audio.getNumChannels());
+        output.writeInt (frames);
+        for (int channel = 0; channel < audio.getNumChannels(); ++channel)
+            for (int frame = 0; frame < frames; ++frame)
+                output.writeFloat (audio.getSample (channel, frame));
+        output.flush();
+    }
+    else
+    {
+        error = "Choose the original WAV, AIFF, FLAC or .hrsa media file.";
+        return false;
+    }
+    if (! juce::SHA256 (media).toHexString().equalsIgnoreCase (missing.expectedContentId))
+    {
+        error = "The selected sample does not match the kit content identifier.";
+        return false;
+    }
+    juce::MemoryInputStream mediaInput (media.getData(), media.getSize(), false);
+    juce::int64 audioBytes = 0;
+    int frames = 0;
+    if (! readMediaHeader (mediaInput, audioBytes, frames, true))
+    {
+        error = "Selected sample data is invalid.";
+        return false;
+    }
+
+    juce::ZipFile archive (source);
+    juce::ZipFile::Builder repaired;
+    for (int index = 0; index < archive.getNumEntries(); ++index)
+    {
+        const auto* entry = archive.getEntry (index);
+        if (entry == nullptr || entry->isSymbolicLink)
+        {
+            error = "The source kit has an invalid entry.";
+            return false;
+        }
+        auto stream = std::unique_ptr<juce::InputStream> (archive.createStreamForEntry (index));
+        if (stream == nullptr)
+        {
+            error = "Could not read the source kit.";
+            return false;
+        }
+        repaired.addEntry (std::move (stream), 0, entry->filename, juce::Time::getCurrentTime());
+    }
+    repaired.addEntry (std::make_unique<juce::MemoryInputStream> (
+                           media.getData(), media.getSize(), false),
+                       0, missing.missingPath, juce::Time::getCurrentTime());
+    juce::TemporaryFile temporary (destination);
+    auto output = std::unique_ptr<juce::FileOutputStream> (temporary.getFile().createOutputStream());
+    if (output == nullptr || ! repaired.writeToStream (*output, nullptr))
+    {
+        error = "Could not construct the repaired kit.";
+        return false;
+    }
+    output->flush();
+    if (output->getStatus().failed())
+    {
+        error = "Could not flush the repaired kit.";
+        return false;
+    }
+    output.reset();
+    auto verified = load (temporary.getFile(), parameterTemplate);
+    if (! verified.succeeded())
+    {
+        error = verified.error;
+        return false;
+    }
+    return save (verified.hostState, destination, inspectName (source), error);
 }
 
 juce::String PortableKit::inspectName (const juce::File& source)

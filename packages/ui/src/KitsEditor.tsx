@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { deleteLibraryKit, exportLibraryKit, importExternalKit, listKitLibrary, loadLibraryKit, renameLibraryKit,
+import { deleteLibraryKit, exportLibraryKit, importExternalKit, listKitLibrary, loadLibraryKit, relinkLibraryKit, renameLibraryKit,
   saveCurrentKit, saveKitAs, type KitEntry, type KitResult, type Snapshot } from './bridge'
 
 type SortOrder = 'name-asc'|'name-desc'|'date-asc'|'date-desc'
@@ -14,6 +14,7 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [missing, setMissing] = useState<{ entry: KitEntry; path: string; contentId: string } | null>(null)
   const selectedEntry = entries.find(entry => `${entry.area}:${entry.id}` === selected)
 
   const refresh = async () => {
@@ -57,12 +58,16 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
   const choose = (entry: KitEntry) => {
     setSelected(`${entry.area}:${entry.id}`)
     setName(entry.name)
-    setMessage(''); setError('')
+    setMessage(''); setError(''); setMissing(null); setPending(null)
   }
   const load = async (entry: KitEntry, confirmed = false) => {
     const result = await run(() => loadLibraryKit(entry.area, entry.id, confirmed), `Loaded ${entry.name}.`)
     if (result?.error === 'UNSAVED_CHANGES') { setError(''); setPending({ kind: 'load', entry }) }
-    else if (result?.ok) setPending(null)
+    else if (result?.missingPath && result.expectedContentId) {
+      setPending(null)
+      setMissing({ entry, path: result.missingPath, contentId: result.expectedContentId })
+    }
+    else if (result?.ok) { setPending(null); setMissing(null) }
   }
   const saveAs = async () => {
     const trimmed = name.trim()
@@ -114,6 +119,15 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
       <button disabled={busy || selectedEntry?.area !== 'user'}
         onClick={() => selectedEntry && setPending({ kind: 'delete', entry: selectedEntry })}>DELETE</button>
     </div>
+    {missing && <div className="kits-confirm" role="group" aria-label="Missing kit sample">
+      <span>MISSING {missing.path} - choose the original sample to verify and repair a copy in My Kits.</span>
+      <button disabled={busy} onClick={() => void run(
+        () => relinkLibraryKit(missing.entry.area, missing.entry.id),
+        'Repaired copy saved in My Kits. Select it and load it.').then(result => {
+          if (result?.ok) { setSelected('user:' + result.id); setMissing(null) }
+        })}>RELINK SAMPLE</button>
+      <button disabled={busy} onClick={() => setMissing(null)}>DISMISS</button>
+    </div>}
     {pending && <div className="kits-confirm" role="alertdialog" aria-label="Confirm kit operation">
       <span>{pending.kind === 'load' ? 'Discard unsaved changes and load this kit?' : `Delete ${pending.entry.name} from My Kits?`}</span>
       <button disabled={busy} onClick={() => {

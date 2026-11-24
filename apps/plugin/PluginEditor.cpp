@@ -181,6 +181,50 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                                }
                            });
                    })
+                   .withNativeFunction ("relinkLibraryKit", [this] (const auto& arguments, auto complete)
+                   {
+                       if (chooserOpen || arguments.size() != 1 || ! arguments[0].isObject())
+                       {
+                           complete (juce::var());
+                           return;
+                       }
+                       const auto command = arguments[0];
+                       chooserOpen = true;
+                       chooser = std::make_unique<juce::FileChooser> (
+                           "Find the missing sample", juce::File {},
+                           "*.wav;*.aif;*.aiff;*.flac;*.hrsa");
+                       auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+                       chooser->launchAsync (juce::FileBrowserComponent::openMode
+                                                | juce::FileBrowserComponent::canSelectFiles,
+                           [safeEditor, complete, command] (const juce::FileChooser& finished)
+                           {
+                               if (auto* editor = safeEditor.getComponent())
+                               {
+                                   const auto selected = finished.getResult();
+                                   if (! selected.existsAsFile())
+                                   {
+                                       editor->chooserOpen = false;
+                                       complete (juce::var());
+                                       return;
+                                   }
+                                   auto* processor = &editor->processor;
+                                   editor->kitTask = std::async (std::launch::async,
+                                       [safeEditor, processor, command, selected, complete]
+                                       {
+                                           const auto result = processor->relinkLibraryKit (command, selected);
+                                           juce::MessageManager::callAsync (
+                                               [safeEditor, result, complete]
+                                               {
+                                                   if (auto* current = safeEditor.getComponent())
+                                                   {
+                                                       current->chooserOpen = false;
+                                                       complete (result);
+                                                   }
+                                               });
+                                       });
+                               }
+                           });
+                   })
                    .withNativeFunction ("setMixerMetering", [this] (const auto& arguments, auto complete)
                    {
                        const auto valid = arguments.size() == 1 && arguments[0].isObject()

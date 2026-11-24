@@ -108,6 +108,9 @@ export async function importExternalKit(): Promise<KitResult | null> {
 export async function exportLibraryKit(area: KitEntry['area'], id: string): Promise<KitResult | null> {
   return nativeAvailable() ? await getNativeFunction('exportLibraryKit')({ schemaVersion: 13, area, id }) as KitResult | null : unavailableKitResult
 }
+export async function relinkLibraryKit(area: KitEntry['area'], id: string): Promise<KitResult | null> {
+  return nativeAvailable() ? await getNativeFunction('relinkLibraryKit')({ schemaVersion: 13, area, id }) as KitResult | null : unavailableKitResult
+}
 export async function setMixerMetering(enabled: boolean): Promise<boolean> {
   return nativeAvailable() ? Boolean(await getNativeFunction('setMixerMetering')({ schemaVersion: 1, enabled })) : false
 }

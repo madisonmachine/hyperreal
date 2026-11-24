@@ -53,6 +53,10 @@ int main()
             write16 (wav, static_cast<unsigned int> (static_cast<int> (std::sin (frame * 0.1) * 16000.0)));
     }
 
+    juce::MemoryBlock originalWavBytes;
+    if (! file.loadFileAsData (originalWavBytes))
+        return 1;
+
     HyperrealAudioProcessor original;
     if (static_cast<bool> (original.getSnapshot().getProperty ("kitDirty", true)))
     {
@@ -551,6 +555,52 @@ int main()
         std::cerr << "Incomplete portable kit replaced the active sample\n";
         return 1;
     }
+    const auto missingMedia = file.getSiblingFile ("hyperreal-relink-media.hrsa");
+    const auto repairedKit = file.getSiblingFile ("hyperreal-repaired-smoke.hrkit");
+    auto mediaStream = std::unique_ptr<juce::InputStream> (
+        kitArchive.createStreamForEntry (kitArchive.getIndexOfFileName ("media/pad-01.hrsa")));
+    juce::MemoryBlock mediaBytes;
+    if (mediaStream == nullptr || mediaStream->readIntoMemoryBlock (mediaBytes) == 0
+        || ! missingMedia.replaceWithData (mediaBytes.getData(), mediaBytes.getSize()))
+        return 1;
+    const auto wrongMedia = file.getSiblingFile ("hyperreal-wrong-media.hrsa");
+    auto wrongBytes = mediaBytes;
+    static_cast<char*> (wrongBytes.getData())[wrongBytes.getSize() - 1] ^= 1;
+    if (! wrongMedia.replaceWithData (wrongBytes.getData(), wrongBytes.getSize()))
+        return 1;
+    if (kitRecall.relinkPortableKit (incompleteKit, wrongMedia,
+                                     repairedKit, kitError)
+        || repairedKit.existsAsFile()
+        || ! kitRecall.relinkPortableKit (incompleteKit, missingMedia, repairedKit, kitError))
+    {
+        std::cerr << "Missing media relink failed or accepted a wrong candidate: "
+                  << kitError << "\n";
+        return 1;
+    }
+    HyperrealAudioProcessor repairedRecall;
+    if (! repairedRecall.loadPortableKit (repairedKit, kitError)
+        || repairedRecall.getSnapshot().getProperty ("status", {}).toString() != "ready"
+        || kitRecall.getSnapshot().getProperty ("sampleRevision", -1) != beforeFailure)
+    {
+        std::cerr << "Repaired kit did not recall without changing the active sound\n";
+        return 1;
+    }
+    const auto repairedFromWav = file.getSiblingFile ("hyperreal-repaired-from-wav.hrkit");
+    if (! file.replaceWithData (originalWavBytes.getData(), originalWavBytes.getSize())
+        || ! kitRecall.relinkPortableKit (incompleteKit, file, repairedFromWav, kitError))
+    {
+        std::cerr << "Original WAV did not relink by content ID: " << kitError << "\n";
+        return 1;
+    }
+    HyperrealAudioProcessor wavRepairRecall;
+    if (! wavRepairRecall.loadPortableKit (repairedFromWav, kitError)
+        || wavRepairRecall.getSnapshot().getProperty ("status", {}).toString() != "ready")
+        return 1;
+    file.deleteFile();
+    repairedFromWav.deleteFile();
+    repairedKit.deleteFile();
+    missingMedia.deleteFile();
+    wrongMedia.deleteFile();
     const auto unsafeKit = file.getSiblingFile ("hyperreal-unsafe-smoke.hrkit");
     {
         juce::ZipFile::Builder builder;

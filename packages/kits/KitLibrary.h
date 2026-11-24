@@ -33,6 +33,9 @@ public:
     bool exportFile (Area area, const juce::String& id, const juce::File& destination,
                      juce::AudioProcessorValueTreeState& parameters,
                      juce::String& error) const;
+    bool relinkMissing (Area area, const juce::String& id, const juce::File& candidate,
+                        juce::AudioProcessorValueTreeState& parameters,
+                        juce::String& newId, juce::String& error) const;
     PortableKit::LoadResult load (Area area, const juce::String& id,
                                   juce::AudioProcessorValueTreeState& parameters) const;
     bool rename (const juce::String& id, const juce::String& name,

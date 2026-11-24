@@ -179,6 +179,39 @@ bool KitLibrary::exportFile (Area area, const juce::String& id,
         : (error = "The selected kit name is invalid.", false);
 }
 
+bool KitLibrary::relinkMissing (
+    Area area, const juce::String& id, const juce::File& candidate,
+    juce::AudioProcessorValueTreeState& parameters,
+    juce::String& newId, juce::String& error) const
+{
+    newId.clear();
+    if (! validId (id) || path (area, id).isSymbolicLink()
+        || ! path (area, id).existsAsFile())
+    {
+        error = "The selected kit is missing.";
+        return false;
+    }
+    if (! user.createDirectory())
+    {
+        error = "Could not create the My Kits folder.";
+        return false;
+    }
+    for (int attempt = 0; attempt < 10; ++attempt)
+    {
+        const auto freshId = juce::Uuid().toString();
+        const auto destination = path (Area::user, freshId);
+        if (destination.exists())
+            continue;
+        if (! PortableKit::relinkMissing (path (area, id), candidate,
+                                          destination, parameters, error))
+            return false;
+        newId = freshId;
+        return true;
+    }
+    error = "Could not assign a unique repaired kit ID.";
+    return false;
+}
+
 PortableKit::LoadResult KitLibrary::load (
     Area area, const juce::String& id, juce::AudioProcessorValueTreeState& parameters) const
 {
