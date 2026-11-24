@@ -32,7 +32,6 @@ export default function AmplitudeEditor({ snapshot }: { snapshot: Snapshot }) {
         step={0.001} resetValue={field === 'sustain' ? 1 : 0}
         onChange={value => change(field, value)}
         format={value => `${value.toFixed(3)}${unit}`} accent="#d5a9e6" />)}</div>
-    <p>ONE-SHOT RELEASE ENDS AT THE SAMPLE BOUNDARY. GATE RELEASE STARTS AT NOTE-OFF.</p>
     {error && <p className="operation-error" role="alert">{error}</p>}
   </div>
 }

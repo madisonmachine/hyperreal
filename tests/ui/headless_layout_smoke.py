@@ -82,8 +82,10 @@ window.addEventListener('load', () => setTimeout(() => {
   const mode = MODE;
   if (mode.startsWith('mixer')) document.querySelector('.mixer-open')?.click();
   if (mode === 'kits') document.querySelector('.kits-open')?.click();
+  if (mode.startsWith('help')) document.querySelector('.help-open')?.click();
   if (['amp', 'filter', 'lfo'].includes(mode)) document.querySelector('#tab-' + mode)?.click();
   setTimeout(() => {
+    if (mode === 'help-filter') document.querySelectorAll('.help-topics button')[4]?.click();
     const wheel = (selector, deltaY) => {
       const element = document.querySelector(selector);
       if (!element) return null;
@@ -121,6 +123,16 @@ window.addEventListener('load', () => setTimeout(() => {
         padCount: document.querySelectorAll('[data-pad-index]').length,
         lastPad: box('[data-pad-index="15"]'), footer: box('footer'),
         panel: box('.display-tab-panel'), kits: box('.kits-dialog:not(.mixer-dialog)'),
+        helpDialog: box('.help-dialog'),
+        helpTopics: document.querySelectorAll('.help-topics button').length,
+        helpTitle: document.querySelector('.help-content h3')?.textContent,
+        tabPositions: Array.from(document.querySelectorAll('.display-tabs button'))
+          .map(button => ({top: button.getBoundingClientRect().top,
+            bottom: button.getBoundingClientRect().bottom})),
+        masterMarks: Array.from(document.querySelectorAll('.master-meter-mark'))
+          .map(mark => mark.textContent),
+        masterMarkPointers: document.querySelectorAll('.master-meter-mark i').length,
+        footerText: document.querySelector('footer')?.textContent,
         mixerDialog: box('.mixer-dialog'),
         mixerScroll: box('.mixer-scroll'),
         mixerScrollLeft: document.querySelector('.mixer-scroll')?.scrollLeft,
@@ -216,15 +228,20 @@ def main() -> None:
             (640, 700, "mixer"), (640, 700, "mixer-wheel"),
             (640, 700, "mixer-wheel-reduced"),
             (640, 700, "mixer-main"), (640, 700, "master-wheel"),
-            (640, 700, "kits"),
+            (640, 700, "kits"), (640, 700, "help"),
+            (640, 700, "help-filter"),
             (820, 900, "waveform"), (820, 900, "loaded-waveform"),
-            (820, 900, "mixer"),
+            (820, 900, "mixer"), (820, 900, "help"),
         ):
             result = inspect(server.server_port, width + frame_width,
                              height + frame_height, mode)
             viewport = result["viewport"]
             assert viewport == {"width": width, "height": height}, (mode, viewport)
             assert result["padCount"] == 16, (mode, "pad count", result)
+            assert len({(box["top"], box["bottom"]) for box in result["tabPositions"]}) == 1, result
+            assert result["masterMarks"] == ["0", "-6", "-12", "-24", "-36", "-48", "-60"], result
+            assert result["masterMarkPointers"] == 0, result
+            assert "LEFT-CLICK" not in result["footerText"] and "VOICES PER PAD" not in result["footerText"], result
             if mode != "master-wheel":
                 assert result["masterGainReadout"] == "-8.0 dB", (mode, "master default", result)
             assert abs(result["masterMeter"]["height"] - result["masterFader"]["height"]) < 1, result
@@ -234,6 +251,10 @@ def main() -> None:
             panel_heights.setdefault((width, height), set()).add(result["panel"]["height"])
             if mode == "kits":
                 assert inside(result["kits"], viewport), (mode, "Kits clipped", result)
+            if mode.startswith("help"):
+                assert inside(result["helpDialog"], viewport), (mode, "Help clipped", result)
+                assert result["helpTopics"] == 9, result
+                assert result["helpTitle"] == ("Filter" if mode == "help-filter" else "Getting started"), result
             if mode == "loaded-waveform":
                 assert result["wavePrimary"] and result["waveTuning"], result
                 assert result["waveTuning"]["top"] >= result["wavePrimary"]["bottom"], result

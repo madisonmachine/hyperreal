@@ -17,7 +17,7 @@ export default function MasterMeter({ left, right, clipLeft, clipRight }: {
       </span>)}
     <span className="master-meter-marks" aria-hidden="true">
       {marks.map(db => <span key={db} className="master-meter-mark"
-        style={{ top: `${-db / 60 * 100}%` }}><i />{db}</span>)}
+        style={{ top: `${-db / 60 * 100}%` }}>{db}</span>)}
     </span>
   </span>
 }

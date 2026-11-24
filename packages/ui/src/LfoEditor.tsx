@@ -43,7 +43,6 @@ export default function LfoEditor({ snapshot }: { snapshot: Snapshot }) {
         resetValue={0} onChange={value => change('depth', value)}
         format={value => `${value.toFixed(1)} st`} accent="#d2b6e4" />
     </div>
-    <p>FREE-RUNNING PHASE CONTINUES BETWEEN NOTES. RATE IS IN HZ, WITHOUT TEMPO SYNC.</p>
     {error && <p className="operation-error" role="alert">{error}</p>}
   </div>
 }

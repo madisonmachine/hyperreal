@@ -7,6 +7,7 @@ import LfoEditor from './LfoEditor'
 import MixerEditor from './MixerEditor'
 import PadContextMixer from './PadContextMixer'
 import KitsEditor from './KitsEditor'
+import HelpEditor from './HelpEditor'
 import { faderToGain, formatGainDb, gainToFader } from './GainScale'
 import WheelRange from './WheelRange'
 import MasterMeter from './MasterMeter'
@@ -64,6 +65,7 @@ export default function App() {
   }, [])
   const [kitsOpen, setKitsOpen] = useState(false)
   const [mixerOpen, setMixerOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [lightweight, setLightweight] = useState(() => {
     try { return window.localStorage.getItem('hyperreal.lightweight') === '1' }
     catch { return false }
@@ -76,10 +78,14 @@ export default function App() {
   const kitsClose = useRef<HTMLButtonElement>(null)
   const mixerTrigger = useRef<HTMLButtonElement>(null)
   const mixerClose = useRef<HTMLButtonElement>(null)
+  const helpTrigger = useRef<HTMLButtonElement>(null)
+  const helpClose = useRef<HTMLButtonElement>(null)
   const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
   const closeMixer = () => { setMixerOpen(false); window.requestAnimationFrame(() => mixerTrigger.current?.focus()) }
+  const closeHelp = () => { setHelpOpen(false); window.requestAnimationFrame(() => helpTrigger.current?.focus()) }
   useEffect(() => { if (kitsOpen) kitsClose.current?.focus() }, [kitsOpen])
   useEffect(() => { if (mixerOpen) mixerClose.current?.focus() }, [mixerOpen])
+  useEffect(() => { if (helpOpen) helpClose.current?.focus() }, [helpOpen])
   useEffect(() => {
     void setMixerMetering(editorVisible && mixerOpen)
     return () => { void setMixerMetering(false) }
@@ -173,11 +179,13 @@ export default function App() {
   return <main className={'chassis'+(lightweight ? ' is-lightweight' : '')}
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
     onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
-    <header><strong>HYPERREAL</strong><div className="header-actions"><button ref={mixerTrigger} type="button"
+    <header><strong>HYPERREAL</strong><div className="header-actions"><button ref={helpTrigger} type="button"
+      className="help-open" aria-label="Open Help" aria-haspopup="dialog" aria-expanded={helpOpen}
+      onClick={() => { setContext(null); setKitsOpen(false); setMixerOpen(false); setHelpOpen(true) }}>?</button><button ref={mixerTrigger} type="button"
       className="mixer-open" aria-haspopup="dialog" aria-expanded={mixerOpen}
-      onClick={() => { setContext(null); setKitsOpen(false); setMixerOpen(true) }}>MIXER</button><button ref={kitsTrigger} type="button"
+      onClick={() => { setContext(null); setKitsOpen(false); setHelpOpen(false); setMixerOpen(true) }}>MIXER</button><button ref={kitsTrigger} type="button"
       className="kits-open" aria-haspopup="dialog" aria-expanded={kitsOpen}
-      onClick={() => { setContext(null); setMixerOpen(false); setKitsOpen(true) }}>KITS</button></div></header>
+      onClick={() => { setContext(null); setMixerOpen(false); setHelpOpen(false); setKitsOpen(true) }}>KITS</button></div></header>
     <section className="display">
       <div className="display-row"><span>PAD {selectedLabel} / MIDI {selected + 36}</span><span>{snapshot.status.toUpperCase()}</span></div>
       <h1 title={snapshot.sampleName || undefined}>{snapshot.sampleName || 'NO SAMPLE LOADED'}</h1>
@@ -334,9 +342,24 @@ export default function App() {
           onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />
       </section>
     </div>}
-    <footer><span>LEFT-CLICK AUDITION · RIGHT-CLICK OPTIONS · DROP SAMPLE</span>
+    {helpOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeHelp() }}
+      onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
+      <section className="kits-dialog help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title"
+        onKeyDown={event => {
+          if (event.key === 'Escape') { event.stopPropagation(); closeHelp() }
+          if (event.key !== 'Tab') return
+          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+          const first = buttons[0], last = buttons[buttons.length - 1]
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+        }}>
+        <div className="kits-dialog-header"><h2 id="help-title">HELP</h2>
+          <button ref={helpClose} type="button" aria-label="Close Help" onClick={closeHelp}>X</button></div>
+        <HelpEditor />
+      </section>
+    </div>}
+    <footer>
       <button type="button" className="view-mode" aria-pressed={lightweight}
-        onClick={() => setLightweight(value => !value)}>{lightweight ? 'FULL VIEW' : 'LIGHTWEIGHT VIEW'}</button>
-      <span>1–4 VOICES PER PAD</span></footer>
+        onClick={() => setLightweight(value => !value)}>{lightweight ? 'FULL VIEW' : 'LIGHTWEIGHT VIEW'}</button></footer>
   </main>
 }

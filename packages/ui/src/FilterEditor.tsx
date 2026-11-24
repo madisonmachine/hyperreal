@@ -48,7 +48,6 @@ export default function FilterEditor({ snapshot }: { snapshot: Snapshot }) {
         step={0.001} resetValue={field === 'sustain' ? 1 : 0}
         onChange={value => change(field, value)}
         format={value => `${value.toFixed(3)}${unit}`} accent="#9ed3be" />)}</div>
-    <p>MODE AND ENVELOPE APPLY TO NEW NOTES. CUTOFF, Q AND DEPTH MOVE ACTIVE VOICES.</p>
     {error && <p className="operation-error" role="alert">{error}</p>}
   </div>
 }

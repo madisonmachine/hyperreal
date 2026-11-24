@@ -80,6 +80,14 @@ The Master Gain meter frame now uses the chassis's dark-grey palette. Its left a
 
 The production UI and Release VST3 built. Fifteen headless Edge cases checked animated wheel movement, the reduced-motion response, control adjustments and compact geometry. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the build and installed bundles. The installed per-user Cubase VST3 matches Release file for file; binary SHA-256 is 132569ED11FBA2C271D6FDEC64549D6A6E5BA1879D2A4DE9874091E7E4F772A7. The previous bundle is backed up under build/host-backup/pre-phase8-smooth-scroll-2026-11-24_20-47-38.vst3. Cubase interaction and performance measurements remain pending.
 
+## Eleventh slice: in-plugin Help and control polish
+
+A ? button beside Mixer and Kits opens a Help dialog with a left topic list and a right reading pane. It covers getting started, pads and playback, Waveform, Amp Envelope, Filter, LFO, Mixer and outputs, Kits and files, and control/view shortcuts. The footer's static audition and voice-count text and the three editor explanatory paragraphs have moved into those topics. Dynamic empty, loading and error messages remain beside the relevant controls. Help supports Escape, backdrop dismissal, keyboard focus containment and return focus to its trigger.
+
+The inactive pad M/S controls use a quieter outline and the active states have softer borders and glow. The selected edit tab no longer changes its bottom margin or padding by one pixel; narrow tab lists also hide vertical overflow. The Master fader track's dark center line now sits under the narrower, taller cap. Master meter graduations show negative dB labels without the adjacent horizontal tick that resembled a second minus sign.
+
+The production UI and Release VST3 built. Eighteen headless Edge cases checked compact and default layout, equal tab-header geometry, Help navigation and bounds, and Master meter labels. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release bundle (binary SHA-256 362E104A240DF53A0C06321A3506914714B5AAF1D6B12FB2FC5FFE25AAC83342). Cubase 15 was open at build time, so installation waits until the host closes. Cubase interaction and performance measurements remain pending.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
