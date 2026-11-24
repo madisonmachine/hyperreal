@@ -61,6 +61,8 @@ function MixerStrip({ snapshot, pad, onFlag }: Pick<Props, 'snapshot'|'onFlag'> 
 export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const editor = useRef<HTMLDivElement>(null)
+  const wheelTarget = useRef(0)
+  const wheelTimer = useRef<number | null>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
   useEffect(() => {
@@ -80,6 +82,18 @@ export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
   useEffect(() => {
     const element = editor.current
     if (!element) return
+    const animate = () => {
+      const target = scroller.current
+      if (!target) { wheelTimer.current = null; return }
+      const remaining = wheelTarget.current - target.scrollLeft
+      if (Math.abs(remaining) < .5) {
+        target.scrollLeft = wheelTarget.current
+        wheelTimer.current = null
+        return
+      }
+      target.scrollLeft += remaining * .22
+      wheelTimer.current = window.setTimeout(animate, 16)
+    }
     const wheel = (event: WheelEvent) => {
       const target = scroller.current
       if (!target || target.scrollWidth <= target.clientWidth) return
@@ -88,10 +102,21 @@ export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
       const pixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? delta * 40
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? delta * target.clientWidth : delta
-      target.scrollLeft += pixels
+      const maximum = target.scrollWidth - target.clientWidth
+      wheelTarget.current = Math.min(maximum, Math.max(0,
+        (wheelTimer.current === null ? target.scrollLeft : wheelTarget.current) + pixels))
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        target.scrollLeft = wheelTarget.current
+      } else if (wheelTimer.current === null) {
+        wheelTimer.current = window.setTimeout(animate, 16)
+      }
     }
     element.addEventListener('wheel', wheel, { passive: false })
-    return () => element.removeEventListener('wheel', wheel)
+    return () => {
+      element.removeEventListener('wheel', wheel)
+      if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current)
+      wheelTimer.current = null
+    }
   }, [])
   const move = (direction: number) => scroller.current?.scrollBy({ left: direction * 330, behavior: 'smooth' })
   return <div className="mixer-editor" ref={editor}>

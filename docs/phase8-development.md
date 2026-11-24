@@ -72,6 +72,14 @@ The Master Gain box now contains a single framed vertical stereo meter beside it
 
 The production UI and Release VST3 built. Fourteen headless Edge cases checked the compact and default layouts, synthetic wheel interactions, horizontal Mixer movement, control adjustments, the extended main fader and the meter geometry. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on both the build and installed bundles. The installed per-user Cubase VST3 matches Release file for file; binary SHA-256 is B76E2EC1037663EFD5C167BBC05BDA84D371AD84D387380A5E408066AB266E30. The prior bundle is backed up under build/host-backup/pre-phase8-wheel-meter-2026-11-24_20-32-56.vst3. Cubase interaction and performance measurements remain pending.
 
+## Tenth slice: eased Mixer scrolling and Master hardware spacing
+
+Mouse-wheel movement across the Mixer now accumulates a horizontal target and eases toward it on short timed steps. Repeated wheel events extend that target instead of snapping each event into a separate jump. With the system reduced-motion preference enabled, the Mixer moves immediately. Control wheel events continue to adjust the hovered slider or rotary without moving the strip area.
+
+The Master Gain meter frame now uses the chassis's dark-grey palette. Its left and right channels have no individual border outlines. The slider cap is narrower and taller, retaining layered metallic highlights, and a clear gap separates it from the meter. The meter and slider remain equal in height at compact and default sizes.
+
+The production UI and Release VST3 built. Fifteen headless Edge cases checked animated wheel movement, the reduced-motion response, control adjustments and compact geometry. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the build and installed bundles. The installed per-user Cubase VST3 matches Release file for file; binary SHA-256 is 132569ED11FBA2C271D6FDEC64549D6A6E5BA1879D2A4DE9874091E7E4F772A7. The previous bundle is backed up under build/host-backup/pre-phase8-smooth-scroll-2026-11-24_20-47-38.vst3. Cubase interaction and performance measurements remain pending.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

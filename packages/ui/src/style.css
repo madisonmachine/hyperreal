@@ -262,19 +262,19 @@ body{min-width:0}
 @media(max-width:700px){.header-actions{gap:5px}.mixer-open{padding:7px 11px;font-size:11px}.mixer-dialog{max-height:calc(100vh - 16px)}}
 
 /* Fader positions and dB graduations both use the same logarithmic mapping. */
-.master-fader-track{display:flex;align-items:center;justify-content:center;gap:2px;height:208px}
+.master-fader-track{display:flex;align-items:center;justify-content:center;gap:6px;height:208px}
 .master-fader-track input[type=range]{height:100%;flex:none}
-.master-fader-track input[type=range]{width:30px}
-.master-fader-track input[type=range]::-webkit-slider-thumb{width:38px}
-.master-fader-track input[type=range]::-moz-range-thumb{width:36px}
-.master-meter{position:relative;display:flex;align-items:stretch;gap:1px;width:34px;height:100%;padding:2px;background:linear-gradient(90deg,#121812,#263027 55%,#151c15);border:1px solid #8e8468;border-radius:3px;box-shadow:inset 0 0 5px #020602,0 1px 2px #111;overflow:hidden}
-.master-meter-channel{position:relative;display:block;flex:none;width:7px;height:100%;background:linear-gradient(#111713,#09110b);border:1px solid #53604d;border-radius:2px;overflow:hidden}
+.master-fader-track input[type=range]{width:27px}
+.master-fader-track input[type=range]::-webkit-slider-thumb{width:28px;height:34px;border-color:#c0beb5;background:linear-gradient(#898a85 0%,#444644 24%,#a7a69e 44%,#e4e0d5 50%,#5a5b56 58%,#96978f 100%);box-shadow:0 2px 4px #0c0d0d,inset 0 1px 1px #e9e7df}
+.master-fader-track input[type=range]::-moz-range-thumb{width:26px;height:32px;border-color:#c0beb5;background:linear-gradient(#898a85,#444644 24%,#a7a69e 44%,#e4e0d5 50%,#5a5b56 58%,#96978f);box-shadow:0 2px 4px #0c0d0d,inset 0 1px 1px #e9e7df}
+.master-meter{position:relative;display:flex;align-items:stretch;gap:1px;width:32px;height:100%;padding:2px;background:linear-gradient(90deg,#323437,#1b1d1f 55%,#2b2d2f);border:1px solid #5c6060;border-radius:3px;box-shadow:inset 0 0 5px #080a0a,0 1px 2px #111;overflow:hidden}
+.master-meter-channel{position:relative;display:block;flex:none;width:7px;height:100%;background:linear-gradient(#111713,#09110b);overflow:hidden}
 .master-meter-fill{position:absolute;inset:0;background:linear-gradient(to top,#2b9c51 0%,#68d876 62%,#e4b453 82%,#ed684c 96%);clip-path:inset(calc(100% - var(--meter-level)) 0 0);filter:drop-shadow(0 0 3px #a0edaa)}
 .master-meter-channel.is-clipping::after{content:"";position:absolute;inset:0 0 auto;height:8px;background:#ff554a;box-shadow:0 0 8px #ff554a}
 .master-meter-letter{position:absolute;left:0;right:0;bottom:2px;color:#d8dac5;font:6px PixelifySans,Consolas,monospace;text-align:center;text-shadow:0 0 2px #000}
 .master-meter-marks{position:absolute;top:12px;bottom:12px;left:17px;right:0}
-.master-meter-mark{position:absolute;left:0;display:flex;align-items:center;gap:1px;transform:translateY(-50%);color:#e0c89e;font:7px PixelifySans,Consolas,monospace;white-space:nowrap;line-height:1}
-.master-meter-mark i{display:block;flex:none;width:3px;height:1px;background:#e0c89e}
+.master-meter-mark{position:absolute;left:0;display:flex;align-items:center;gap:1px;transform:translateY(-50%);color:#c9cbc5;font:7px PixelifySans,Consolas,monospace;white-space:nowrap;line-height:1}
+.master-meter-mark i{display:block;flex:none;width:3px;height:1px;background:#c9cbc5}
 .is-lightweight .master-meter{box-shadow:none}.is-lightweight .master-meter-fill{filter:none}
 .gain-scale{position:relative;display:block;flex:none;width:30px;height:calc(100% - 24px);margin:12px 0;color:#d7c9a5;font:8px PixelifySans,Consolas,monospace;line-height:1}
 .gain-tick{position:absolute;left:0;display:flex;align-items:center;gap:2px;transform:translateY(-50%);white-space:nowrap}
