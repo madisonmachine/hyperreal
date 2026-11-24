@@ -36,6 +36,10 @@ public:
     bool relinkMissing (Area area, const juce::String& id, const juce::File& candidate,
                         juce::AudioProcessorValueTreeState& parameters,
                         juce::String& newId, juce::String& error) const;
+    bool searchMissing (Area area, const juce::String& id, const juce::File& folder,
+                        juce::AudioProcessorValueTreeState& parameters,
+                        std::atomic_bool& cancelled,
+                        juce::String& newId, juce::String& error) const;
     PortableKit::LoadResult load (Area area, const juce::String& id,
                                   juce::AudioProcessorValueTreeState& parameters) const;
     bool rename (const juce::String& id, const juce::String& name,

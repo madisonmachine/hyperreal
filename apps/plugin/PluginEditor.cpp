@@ -225,6 +225,57 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                                }
                            });
                    })
+                   .withNativeFunction ("searchLibraryKit", [this] (const auto& arguments, auto complete)
+                   {
+                       if (chooserOpen || arguments.size() != 1 || ! arguments[0].isObject())
+                       {
+                           complete (juce::var());
+                           return;
+                       }
+                       const auto command = arguments[0];
+                       kitSearchCancelled.store (false);
+                       chooserOpen = true;
+                       chooser = std::make_unique<juce::FileChooser> (
+                           "Search a folder for missing kit samples", juce::File {}, "*");
+                       auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+                       chooser->launchAsync (juce::FileBrowserComponent::openMode
+                                                | juce::FileBrowserComponent::canSelectDirectories,
+                           [safeEditor, complete, command] (const juce::FileChooser& finished)
+                           {
+                               if (auto* editor = safeEditor.getComponent())
+                               {
+                                   const auto selected = finished.getResult();
+                                   if (! selected.isDirectory())
+                                   {
+                                       editor->chooserOpen = false;
+                                       complete (juce::var());
+                                       return;
+                                   }
+                                   auto* processor = &editor->processor;
+                                   auto* cancelled = &editor->kitSearchCancelled;
+                                   editor->kitTask = std::async (std::launch::async,
+                                       [safeEditor, processor, cancelled, command, selected, complete]
+                                       {
+                                           const auto result = processor->searchLibraryKit (
+                                               command, selected, *cancelled);
+                                           juce::MessageManager::callAsync (
+                                               [safeEditor, result, complete]
+                                               {
+                                                   if (auto* current = safeEditor.getComponent())
+                                                   {
+                                                       current->chooserOpen = false;
+                                                       complete (result);
+                                                   }
+                                               });
+                                       });
+                               }
+                           });
+                   })
+                   .withNativeFunction ("cancelKitSearch", [this] (const auto&, auto complete)
+                   {
+                       kitSearchCancelled.store (true);
+                       complete (true);
+                   })
                    .withNativeFunction ("setMixerMetering", [this] (const auto& arguments, auto complete)
                    {
                        const auto valid = arguments.size() == 1 && arguments[0].isObject()
@@ -390,6 +441,7 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
 
 HyperrealAudioProcessorEditor::~HyperrealAudioProcessorEditor()
 {
+    kitSearchCancelled.store (true);
     if (kitTask.valid())
         kitTask.wait();
     processor.setEditorMetering (false);

@@ -43,6 +43,11 @@ public:
     juce::var relinkLibraryKit (const juce::var& command, const juce::File& candidate);
     bool relinkPortableKit (const juce::File& source, const juce::File& candidate,
                             const juce::File& destination, juce::String& error);
+    juce::var searchLibraryKit (const juce::var& command, const juce::File& folder,
+                                std::atomic_bool& cancelled);
+    bool searchPortableKit (const juce::File& source, const juce::File& folder,
+                            const juce::File& destination, std::atomic_bool& cancelled,
+                            juce::String& error);
 
     void requestSampleLoad (int pad, juce::File file) { engine.requestLoad (pad, std::move (file)); }
     void requestSampleLoadData (int pad, juce::String name, juce::MemoryBlock data)

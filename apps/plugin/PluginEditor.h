@@ -37,6 +37,7 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     bool chooserOpen = false;
     std::future<void> kitTask;
+    std::atomic_bool kitSearchCancelled { false };
     int nextDropToken = 1;
     std::unique_ptr<DropTransfer> dropTransfer;
     juce::WebBrowserComponent browser;

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <vector>
 
 namespace hyperreal
 {
@@ -471,9 +472,15 @@ PortableKit::LoadResult PortableKit::load (
 bool PortableKit::relinkMissing (
     const juce::File& source, const juce::File& candidate,
     const juce::File& destination, juce::AudioProcessorValueTreeState& parameterTemplate,
-    juce::String& error)
+    juce::String& error, bool allowPartial, const std::atomic_bool* cancelled)
 {
     error.clear();
+    const auto wasCancelled = [cancelled] { return cancelled != nullptr && cancelled->load(); };
+    if (wasCancelled())
+    {
+        error = "CANCELLED";
+        return false;
+    }
     if (source == destination || source.isSymbolicLink() || candidate.isSymbolicLink()
         || ! candidate.existsAsFile() || candidate.getSize() > maxMediaBytes + 512)
     {
@@ -514,10 +521,19 @@ bool PortableKit::relinkMissing (
         }
         const auto frames = static_cast<int> (reader->lengthInSamples);
         juce::AudioBuffer<float> audio (static_cast<int> (reader->numChannels), frames);
-        if (! reader->read (&audio, 0, frames, 0, true, true))
+        for (int start = 0; start < frames; start += 16384)
         {
-            error = "Could not decode the selected audio.";
-            return false;
+            if (wasCancelled())
+            {
+                error = "CANCELLED";
+                return false;
+            }
+            const auto count = std::min (16384, frames - start);
+            if (! reader->read (&audio, start, count, start, true, true))
+            {
+                error = "Could not decode the selected audio.";
+                return false;
+            }
         }
         juce::MemoryOutputStream output (media, false);
         output.writeByte (1);
@@ -527,7 +543,14 @@ bool PortableKit::relinkMissing (
         output.writeInt (frames);
         for (int channel = 0; channel < audio.getNumChannels(); ++channel)
             for (int frame = 0; frame < frames; ++frame)
+            {
+                if ((frame & 4095) == 0 && wasCancelled())
+                {
+                    error = "CANCELLED";
+                    return false;
+                }
                 output.writeFloat (audio.getSample (channel, frame));
+            }
         output.flush();
     }
     else
@@ -549,6 +572,11 @@ bool PortableKit::relinkMissing (
         return false;
     }
 
+    if (wasCancelled())
+    {
+        error = "CANCELLED";
+        return false;
+    }
     juce::ZipFile archive (source);
     juce::ZipFile::Builder repaired;
     for (int index = 0; index < archive.getNumEntries(); ++index)
@@ -585,12 +613,160 @@ bool PortableKit::relinkMissing (
     }
     output.reset();
     auto verified = load (temporary.getFile(), parameterTemplate);
+    if (wasCancelled())
+    {
+        error = "CANCELLED";
+        return false;
+    }
     if (! verified.succeeded())
     {
+        if (allowPartial && verified.missingPath.isNotEmpty())
+        {
+            if (temporary.overwriteTargetFileWithTemporary())
+                return true;
+            error = "Could not stage the partial repair.";
+            return false;
+        }
         error = verified.error;
         return false;
     }
     return save (verified.hostState, destination, inspectName (source), error);
+}
+
+bool PortableKit::searchMissing (
+    const juce::File& source, const juce::File& folder, const juce::File& destination,
+    juce::AudioProcessorValueTreeState& parameterTemplate,
+    std::atomic_bool& cancelled, juce::String& error)
+{
+    error.clear();
+    if (! folder.isDirectory() || folder.isSymbolicLink() || source == destination)
+    {
+        error = "Choose a regular folder and a new kit destination.";
+        return false;
+    }
+    std::vector<juce::File> directories { folder };
+    std::vector<juce::File> candidates;
+    int visited = 0;
+    juce::int64 candidateBytes = 0;
+    for (size_t directory = 0; directory < directories.size(); ++directory)
+    {
+        for (const auto& entry : juce::RangedDirectoryIterator (
+                 directories[directory], false, "*",
+                 juce::File::findFilesAndDirectories, juce::File::FollowSymlinks::no))
+        {
+            if (cancelled.load())
+            {
+                error = "CANCELLED";
+                return false;
+            }
+            if (++visited > 1024)
+            {
+                error = "Folder search reached 1024 entries. Choose a smaller folder.";
+                return false;
+            }
+            const auto file = entry.getFile();
+            if (file.isSymbolicLink())
+                continue;
+            if (entry.isDirectory())
+            {
+                if (directories.size() >= 64)
+                {
+                    error = "Folder search reached 64 directories. Choose a smaller folder.";
+                    return false;
+                }
+                directories.push_back (file);
+            }
+            else if (file.hasFileExtension (".wav;.aif;.aiff;.flac;.hrsa")
+                     && file.getSize() > 0 && file.getSize() <= maxMediaBytes + 512)
+            {
+                candidateBytes += file.getSize();
+                if (candidates.size() >= 256 || candidateBytes > maxKitBytes)
+                {
+                    error = "Folder search reached 256 samples or 512 MB. Choose a smaller folder.";
+                    return false;
+                }
+                candidates.push_back (file);
+            }
+        }
+    }
+    if (candidates.empty())
+    {
+        error = "No supported sample files were found in the chosen folder.";
+        return false;
+    }
+
+    std::unique_ptr<juce::TemporaryFile> currentStage;
+    bool repairedAny = false;
+    auto current = source;
+    for (int pad = 0; pad < padCount; ++pad)
+    {
+        if (cancelled.load())
+        {
+            error = "CANCELLED";
+            return false;
+        }
+        auto state = load (current, parameterTemplate);
+        if (state.succeeded())
+        {
+            if (! repairedAny)
+            {
+                error = "This kit has no missing media.";
+                return false;
+            }
+            juce::TemporaryFile finalStage (destination);
+            if (! save (state.hostState, finalStage.getFile(), inspectName (source), error))
+                return false;
+            if (cancelled.load())
+            {
+                error = "CANCELLED";
+                return false;
+            }
+            if (! finalStage.overwriteTargetFileWithTemporary())
+            {
+                error = "Could not commit the repaired kit.";
+                return false;
+            }
+            return true;
+        }
+        if (state.missingPath.isEmpty())
+        {
+            error = state.error;
+            return false;
+        }
+        bool found = false;
+        for (const auto& candidate : candidates)
+        {
+            if (cancelled.load())
+            {
+                error = "CANCELLED";
+                return false;
+            }
+            auto stage = std::make_unique<juce::TemporaryFile> (destination);
+            juce::String attemptError;
+            if (relinkMissing (current, candidate, stage->getFile(),
+                               parameterTemplate, attemptError, true, &cancelled))
+            {
+                current = stage->getFile();
+                currentStage = std::move (stage);
+                repairedAny = true;
+                found = true;
+                break;
+            }
+            if (attemptError == "CANCELLED")
+            {
+                error = attemptError;
+                return false;
+            }
+        }
+        if (! found)
+        {
+            error = "No matching sample found for " + state.missingPath
+                + " (SHA-256 " + state.expectedContentId + ").";
+            return false;
+        }
+    }
+    error = "Kit contains too many missing samples.";
+    return false;
 }
 
 juce::String PortableKit::inspectName (const juce::File& source)

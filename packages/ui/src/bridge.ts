@@ -111,6 +111,12 @@ export async function exportLibraryKit(area: KitEntry['area'], id: string): Prom
 export async function relinkLibraryKit(area: KitEntry['area'], id: string): Promise<KitResult | null> {
   return nativeAvailable() ? await getNativeFunction('relinkLibraryKit')({ schemaVersion: 13, area, id }) as KitResult | null : unavailableKitResult
 }
+export async function searchLibraryKit(area: KitEntry['area'], id: string): Promise<KitResult | null> {
+  return nativeAvailable() ? await getNativeFunction('searchLibraryKit')({ schemaVersion: 13, area, id }) as KitResult | null : unavailableKitResult
+}
+export async function cancelKitSearch(): Promise<void> {
+  if (nativeAvailable()) await getNativeFunction('cancelKitSearch')()
+}
 export async function setMixerMetering(enabled: boolean): Promise<boolean> {
   return nativeAvailable() ? Boolean(await getNativeFunction('setMixerMetering')({ schemaVersion: 1, enabled })) : false
 }

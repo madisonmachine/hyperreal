@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { deleteLibraryKit, exportLibraryKit, importExternalKit, listKitLibrary, loadLibraryKit, relinkLibraryKit, renameLibraryKit,
-  saveCurrentKit, saveKitAs, type KitEntry, type KitResult, type Snapshot } from './bridge'
+import { cancelKitSearch, deleteLibraryKit, exportLibraryKit, importExternalKit, listKitLibrary, loadLibraryKit, relinkLibraryKit, renameLibraryKit,
+  saveCurrentKit, saveKitAs, searchLibraryKit, type KitEntry, type KitResult, type Snapshot } from './bridge'
 
 type SortOrder = 'name-asc'|'name-desc'|'date-asc'|'date-desc'
 type Pending = { kind: 'load'|'delete'; entry: KitEntry }
@@ -12,6 +12,7 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
   const [name, setName] = useState('')
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
+  const [searching, setSearching] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [missing, setMissing] = useState<{ entry: KitEntry; path: string; contentId: string } | null>(null)
@@ -41,6 +42,7 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
       const result = await operation()
       if (result === null) return null
       if (!result.ok) {
+        if (result.error === 'CANCELLED') { setMessage('Search cancelled.'); return result }
         const missing = result.missingPath ? ' Missing: ' + result.missingPath
           + (result.expectedContentId ? ' (SHA-256 ' + result.expectedContentId + ')' : '') : ''
         setError((result.error || 'Kit operation failed.') + missing)
@@ -68,6 +70,15 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
       setMissing({ entry, path: result.missingPath, contentId: result.expectedContentId })
     }
     else if (result?.ok) { setPending(null); setMissing(null) }
+  }
+  const search = async () => {
+    if (!missing) return
+    setSearching(true)
+    try {
+      const result = await run(() => searchLibraryKit(missing.entry.area, missing.entry.id),
+        'Repaired copy saved in My Kits. Select it and load it.')
+      if (result?.ok) { setSelected('user:' + result.id); setMissing(null) }
+    } finally { setSearching(false) }
   }
   const saveAs = async () => {
     const trimmed = name.trim()
@@ -126,6 +137,8 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
         'Repaired copy saved in My Kits. Select it and load it.').then(result => {
           if (result?.ok) { setSelected('user:' + result.id); setMissing(null) }
         })}>RELINK SAMPLE</button>
+      <button disabled={busy} onClick={() => void search()}>SEARCH FOLDER</button>
+      {searching && <button onClick={() => void cancelKitSearch()}>CANCEL SEARCH</button>}
       <button disabled={busy} onClick={() => setMissing(null)}>DISMISS</button>
     </div>}
     {pending && <div className="kits-confirm" role="alertdialog" aria-label="Confirm kit operation">

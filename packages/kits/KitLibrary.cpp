@@ -212,6 +212,39 @@ bool KitLibrary::relinkMissing (
     return false;
 }
 
+bool KitLibrary::searchMissing (
+    Area area, const juce::String& id, const juce::File& folder,
+    juce::AudioProcessorValueTreeState& parameters, std::atomic_bool& cancelled,
+    juce::String& newId, juce::String& error) const
+{
+    newId.clear();
+    if (! validId (id) || path (area, id).isSymbolicLink()
+        || ! path (area, id).existsAsFile())
+    {
+        error = "The selected kit is missing.";
+        return false;
+    }
+    if (! user.createDirectory())
+    {
+        error = "Could not create the My Kits folder.";
+        return false;
+    }
+    for (int attempt = 0; attempt < 10; ++attempt)
+    {
+        const auto freshId = juce::Uuid().toString();
+        const auto destination = path (Area::user, freshId);
+        if (destination.exists())
+            continue;
+        if (! PortableKit::searchMissing (path (area, id), folder,
+                                          destination, parameters, cancelled, error))
+            return false;
+        newId = freshId;
+        return true;
+    }
+    error = "Could not assign a unique repaired kit ID.";
+    return false;
+}
+
 PortableKit::LoadResult KitLibrary::load (
     Area area, const juce::String& id, juce::AudioProcessorValueTreeState& parameters) const
 {

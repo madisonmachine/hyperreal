@@ -16,7 +16,7 @@ The Kits dialog, opened from the header, now exposes Factory Kits and My Kits, n
 
 The processor reports a transient modified flag using current host parameters and sample edit/content revisions. Loading a different kit requires explicit confirmation if the current sound has unsaved changes. Delete also requires confirmation and is restricted to My Kits. A successful DAW project restore clears the library selection and starts with a clean modified flag. Native regressions cover My Kits creation, listing and deletion, the factory write boundary, the dirty guard and host-state clean recall.
 
-The production UI and Release VST3 build and both native CTest suites pass. The current per-user VST3 was installed on 24 November 2026 while Cubase was closed. Its binary SHA-256 matches the Release build (9658DB791379C8EA8233675F17C34DE24DDD8DFA9B7400638C3AD1F90519B846), and pluginval strictness 5 passes against the installed path. The previous bundle is backed up under build/host-backup/pre-relink-ui-fix-2026-11-24.vst3. Cubase interaction remains deferred to the Phase 9 entry pass.
+The production UI and Release VST3 build and both native CTest suites pass. The current per-user VST3 was installed on 24 November 2026 while Cubase was closed. Its binary SHA-256 matches the Release build (B4738444D20D19D4F44A34D28D70215BE8FEA5283CC0CAE543E0C606D216CC0B), and pluginval strictness 5 passes against the installed path. The previous bundle is backed up under build/host-backup/pre-folder-search-2026-11-24_03-08-05.vst3. Cubase interaction remains deferred to the Phase 9 entry pass.
 
 ## Third slice: external kit exchange and concurrent save guard
 
@@ -28,8 +28,14 @@ Save Kit records the loaded file's SHA-256 revision. A save from a stale instanc
 
 When a library kit is missing a referenced sample entry, the Kits dialog shows the expected media path and offers Relink Sample. The user chooses the original WAV, AIFF or FLAC file, or a raw .hrsa record. The native service decodes audio with the same bounds and record format as the sample engine, then requires its SHA-256 content identifier to match the manifest. It builds and validates a repaired portable bundle before saving it as a new My Kit. The damaged source kit and active sound are untouched. A cancelled file chooser makes no change. The native regression covers successful relink from the original WAV and .hrsa, rejection of mismatched media, and successful recall of the repaired bundle.
 
-This action repairs one missing media entry. A kit with multiple missing entries currently fails without writing a partial repair. Folder search, cancellation during decoding, and a distinct missing-sample pad state are still open.
+The single-file Relink Sample action repairs one missing entry. Folder search can now recover several missing entries in one transaction.
+
+## Fifth slice: bounded folder search and cancellation
+
+Search Folder scans the selected directory and nested directories without following symbolic links. It accepts WAV, AIFF, FLAC and .hrsa candidates, with limits of 64 directories, 1024 visited entries, 256 candidate files and 512 MB of candidate file bytes. Each candidate must match the expected SHA-256 content identifier. Recovery builds temporary kit bundles one at a time; only after every missing entry is filled and the whole bundle validates does it atomically commit a new My Kit. The source kit and active sound remain untouched. Cancel Search signals the worker; it checks between directory entries, between candidates, during audio decoding and before committing the repaired kit. Some individual ZIP reads are not interruptible.
+
+The native regression covers a kit with two missing media entries found in a nested folder, a folder with only mismatched media, and pre-cancelled recovery. The installed VST3 passed pluginval strictness 5. A distinct missing-sample pad state is still open; a failed kit load currently preserves the active sound and shows the recoverable error in Kits.
 
 ## Remaining Phase 7 work
 
-Add bounded folder search for missing media, cancellation during long recovery, and a useful recoverable missing-sample pad state. Move the remaining large kit library operations, especially Load, Save, Rename and library enumeration, off the editor thread where safe. Extend validation to full-kit parameter and routing equality, corrupted media, older kit migrations and large-state performance. The DAW restart, moved-media and second-profile checks belong to the agreed Phase 9 entry test pass. Phase 7 is in progress.
+Move the remaining large kit library operations, especially Load, Save, Rename and library enumeration, off the editor thread where safe. Extend validation to full-kit parameter and routing equality, corrupted media, older kit migrations and large-state performance. The DAW restart, moved-media and second-profile checks belong to the agreed Phase 9 entry test pass. Phase 7 is in progress.

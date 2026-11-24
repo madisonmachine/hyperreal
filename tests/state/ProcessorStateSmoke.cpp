@@ -1,5 +1,6 @@
 #include "../../apps/plugin/PluginProcessor.h"
 #include "../../packages/kits/PortableKit.h"
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -596,6 +597,79 @@ int main()
     if (! wavRepairRecall.loadPortableKit (repairedFromWav, kitError)
         || wavRepairRecall.getSnapshot().getProperty ("status", {}).toString() != "ready")
         return 1;
+    auto twoPadSource = std::make_unique<HyperrealAudioProcessor>();
+    if (! twoPadSource->loadPortableKit (kitFile, kitError)
+        || ! twoPadSource->copyPad (0) || ! twoPadSource->pastePad (1))
+        return 1;
+    const auto twoPadKit = file.getSiblingFile ("hyperreal-two-pad.hrkit");
+    const auto twoPadBroken = file.getSiblingFile ("hyperreal-two-pad-broken.hrkit");
+    const auto twoPadRepaired = file.getSiblingFile ("hyperreal-two-pad-repaired.hrkit");
+    if (! twoPadSource->savePortableKit (twoPadKit, "Two Pad Search", kitError))
+        return 1;
+    juce::ZipFile twoPadArchive (twoPadKit);
+    auto twoManifest = std::unique_ptr<juce::InputStream> (
+        twoPadArchive.createStreamForEntry (twoPadArchive.getIndexOfFileName ("manifest.json")));
+    juce::MemoryBlock twoManifestBytes;
+    if (twoManifest == nullptr || twoManifest->readIntoMemoryBlock (twoManifestBytes) == 0)
+        return 1;
+    {
+        juce::ZipFile::Builder builder;
+        builder.addEntry (std::make_unique<juce::MemoryInputStream> (
+                              twoManifestBytes.getData(), twoManifestBytes.getSize(), false),
+                          0, "manifest.json", juce::Time::getCurrentTime());
+        auto stream = std::unique_ptr<juce::FileOutputStream> (twoPadBroken.createOutputStream());
+        if (stream == nullptr || ! builder.writeToStream (*stream, nullptr))
+            return 1;
+    }
+    const auto searchFolder = file.getSiblingFile ("hyperreal-search-" + juce::Uuid().toString());
+    const auto nestedFolder = searchFolder.getChildFile ("nested");
+    const auto searchSample = nestedFolder.getChildFile (file.getFileName());
+    if (! nestedFolder.createDirectory()
+        || ! searchSample.replaceWithData (originalWavBytes.getData(), originalWavBytes.getSize())
+        || ! searchFolder.getChildFile ("decoy.hrsa").replaceWithData (
+               wrongBytes.getData(), wrongBytes.getSize()))
+        return 1;
+    std::atomic_bool cancelled { true };
+    if (twoPadSource->searchPortableKit (twoPadBroken, searchFolder, twoPadRepaired,
+                                         cancelled, kitError)
+        || kitError != "CANCELLED" || twoPadRepaired.existsAsFile())
+    {
+        std::cerr << "Cancelled folder search wrote a kit\n";
+        return 1;
+    }
+    cancelled.store (false);
+    const auto noMatchFolder = searchFolder.getChildFile ("no-match");
+    if (! noMatchFolder.createDirectory()
+        || ! noMatchFolder.getChildFile ("wrong.hrsa").replaceWithData (
+               wrongBytes.getData(), wrongBytes.getSize())
+        || twoPadSource->searchPortableKit (twoPadBroken, noMatchFolder, twoPadRepaired,
+                                             cancelled, kitError)
+        || twoPadRepaired.existsAsFile())
+    {
+        std::cerr << "Folder search accepted mismatched media or wrote a partial kit\n";
+        return 1;
+    }
+    cancelled.store (false);
+    if (! twoPadSource->searchPortableKit (twoPadBroken, searchFolder, twoPadRepaired,
+                                           cancelled, kitError))
+    {
+        std::cerr << "Two missing samples were not recovered from folder: "
+                  << kitError << "\n";
+        return 1;
+    }
+    auto twoPadRecall = std::make_unique<HyperrealAudioProcessor>();
+    if (! twoPadRecall->loadPortableKit (twoPadRepaired, kitError)
+        || ! twoPadRecall->selectPad (1)
+        || twoPadRecall->getSnapshot().getProperty ("status", {}).toString() != "ready"
+        || ! twoPadBroken.existsAsFile())
+    {
+        std::cerr << "Folder-repaired kit did not recall both samples\n";
+        return 1;
+    }
+    searchFolder.deleteRecursively();
+    twoPadRepaired.deleteFile();
+    twoPadBroken.deleteFile();
+    twoPadKit.deleteFile();
     file.deleteFile();
     repairedFromWav.deleteFile();
     repairedKit.deleteFile();

@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_cryptography/juce_cryptography.h>
+#include <atomic>
 
 namespace hyperreal
 {
@@ -25,7 +26,12 @@ public:
     static bool relinkMissing (const juce::File& source, const juce::File& candidate,
                                const juce::File& destination,
                                juce::AudioProcessorValueTreeState& parameterTemplate,
-                               juce::String& error);
+                               juce::String& error, bool allowPartial = false,
+                               const std::atomic_bool* cancelled = nullptr);
+    static bool searchMissing (const juce::File& source, const juce::File& folder,
+                               const juce::File& destination,
+                               juce::AudioProcessorValueTreeState& parameterTemplate,
+                               std::atomic_bool& cancelled, juce::String& error);
     static juce::String inspectName (const juce::File& source);
 };
 }
