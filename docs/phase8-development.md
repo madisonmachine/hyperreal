@@ -86,7 +86,7 @@ A ? button beside Mixer and Kits opens a Help dialog with a left topic list and 
 
 The inactive pad M/S controls use a quieter outline and the active states have softer borders and glow. The selected edit tab no longer changes its bottom margin or padding by one pixel; narrow tab lists also hide vertical overflow. The Master fader track's dark center line now sits under the narrower, taller cap. Master meter graduations show negative dB labels without the adjacent horizontal tick that resembled a second minus sign.
 
-The production UI and Release VST3 built. Eighteen headless Edge cases checked compact and default layout, equal tab-header geometry, Help navigation and bounds, and Master meter labels. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release bundle (binary SHA-256 362E104A240DF53A0C06321A3506914714B5AAF1D6B12FB2FC5FFE25AAC83342). Cubase 15 was open at build time, so installation waits until the host closes. Cubase interaction and performance measurements remain pending.
+The production UI and Release VST3 built. Eighteen headless Edge cases checked compact and default layout, equal tab-header geometry, Help navigation and bounds, and Master meter labels. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. After Cubase 15 closed, the per-user VST3 was updated and verified file for file against Release (binary SHA-256 362E104A240DF53A0C06321A3506914714B5AAF1D6B12FB2FC5FFE25AAC83342). The previous bundle is backed up under build/host-backup/pre-phase8-help-2026-11-24_23-21-09.vst3. Cubase interaction and performance measurements remain pending.
 
 ## Remaining Phase 8 work
 
