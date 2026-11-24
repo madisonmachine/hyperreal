@@ -11,12 +11,14 @@ type Props = {
   scale?: 'linear' | 'log'
   accent?: string
   disabled?: boolean
+  resetValue?: number
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
 export default function RotaryControl({ label, value, min, max, step, onChange,
-  format = String, scale = 'linear', accent = '#edbd79', disabled = false }: Props) {
+  format = String, scale = 'linear', accent = '#edbd79', disabled = false,
+  resetValue }: Props) {
   const drag = useRef<{ pointer: number; y: number; position: number } | null>(null)
   const safeMin = Number.isFinite(min) ? min : 0
   const safeMax = Number.isFinite(max) ? Math.max(safeMin, max) : safeMin
@@ -71,6 +73,8 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
     if (event.key === 'PageDown') next = discrete ? value - step : fromPosition(toPosition(value) - 0.1)
     if (event.key === 'Home') next = safeMin
     if (event.key === 'End') next = safeMax
+    if (resetValue !== undefined && (event.key === 'Delete' || event.key === 'Backspace'))
+      next = resetValue
     if (next !== null) { event.preventDefault(); commit(next) }
   }
   const position = toPosition(value)
@@ -81,9 +85,12 @@ export default function RotaryControl({ label, value, min, max, step, onChange,
     role="slider" tabIndex={disabled ? -1 : 0} aria-label={label}
     aria-valuemin={safeMin} aria-valuemax={safeMax} aria-valuenow={value}
     aria-valuetext={format(value)} aria-disabled={disabled}
+    aria-description={resetValue === undefined ? undefined : `Double-click or press Delete to reset to ${format(resetValue)}`}
+    title={resetValue === undefined ? undefined : `Double-click to reset to ${format(resetValue)}`}
     style={{ '--knob-accent': accent } as CSSProperties}
     onPointerDown={pointerDown} onPointerMove={pointerMove}
-    onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onKeyDown={keyboard}>
+    onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onKeyDown={keyboard}
+    onDoubleClick={() => { if (!disabled && resetValue !== undefined) commit(resetValue) }}>
     <span className="rotary-label">{label}</span>
     <svg viewBox="0 0 64 64" aria-hidden="true">
       <circle className="rotary-track" cx="32" cy="32" r="25" />

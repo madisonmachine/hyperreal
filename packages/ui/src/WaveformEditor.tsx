@@ -15,7 +15,7 @@ const sameEdit = (left: EditDraft, right: EditDraft) =>
   && left.fadeInFrames === right.fadeInFrames && left.fadeOutFrames === right.fadeOutFrames
   && left.reversed === right.reversed
 
-export default function WaveformEditor({ snapshot }: { snapshot: Snapshot }) {
+export default function WaveformEditor({ snapshot, visible = true }: { snapshot: Snapshot; visible?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const cursorCanvas = useRef<HTMLCanvasElement>(null)
   const dragging = useRef<Marker | null>(null)
@@ -253,10 +253,10 @@ export default function WaveformEditor({ snapshot }: { snapshot: Snapshot }) {
       }
       animation = requestAnimationFrame(paint)
     }
-    if (snapshot.playbackFrame >= 0) animation = requestAnimationFrame(paint)
+    if (visible && snapshot.playbackFrame >= 0) animation = requestAnimationFrame(paint)
     else context.clearRect(0, 0, width, height)
     return () => cancelAnimationFrame(animation)
-  }, [snapshot.playbackFrame >= 0, frames, zoom, view, canvasWidth])
+  }, [visible, snapshot.playbackFrame >= 0, frames, zoom, view, canvasWidth])
 
   useEffect(() => {
     const element = canvas.current
@@ -432,31 +432,34 @@ export default function WaveformEditor({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <div className="wave-frame-controls">
         <RotaryControl label="START" value={draft.startFrame} min={0} max={draft.endFrame - 1} step={1}
+          resetValue={0}
           onChange={value => changeEdit(edit => ({ ...edit, startFrame: value }))}
           format={value => `${value} fr`} />
         <RotaryControl label="END" value={draft.endFrame} min={draft.startFrame + 1} max={frames} step={1}
+          resetValue={frames}
           onChange={value => changeEdit(edit => ({ ...edit, endFrame: value }))}
           format={value => `${value} fr`} />
         <RotaryControl label="FADE IN" value={draft.fadeInFrames} min={0}
-          max={draft.endFrame - draft.startFrame} step={1}
+          max={draft.endFrame - draft.startFrame} step={1} resetValue={0}
           onChange={value => changeEdit(edit => ({ ...edit, fadeInFrames: value }))}
           format={value => `${value} fr`} />
         <RotaryControl label="FADE OUT" value={draft.fadeOutFrames} min={0}
-          max={draft.endFrame - draft.startFrame} step={1}
+          max={draft.endFrame - draft.startFrame} step={1} resetValue={0}
           onChange={value => changeEdit(edit => ({ ...edit, fadeOutFrames: value }))}
           format={value => `${value} fr`} />
       </div>
     </div>
     <div className="wave-bottom-controls" aria-label="Waveform view and pad tuning">
       <RotaryControl label="ZOOM" value={[1, 2, 4, 8].indexOf(zoom)} min={0} max={3} step={1}
+        resetValue={0}
         onChange={value => { setZoom([1, 2, 4, 8][value]); setView(0) }}
         format={value => `${[1, 2, 4, 8][value]}x`} />
       {zoom > 1 && <RotaryControl label="VIEW" value={view} min={0} max={1} step={0.001}
-        onChange={setView} format={value => `${Math.round(value * 100)}%`} />}
+        resetValue={0} onChange={setView} format={value => `${Math.round(value * 100)}%`} />}
       <RotaryControl label="COARSE" value={coarse} min={-24} max={24} step={1}
-        onChange={value => changeTune('coarse', value)} format={value => `${value} st`} />
+        resetValue={0} onChange={value => changeTune('coarse', value)} format={value => `${value} st`} />
       <RotaryControl label="FINE" value={fine} min={-100} max={100} step={0.1}
-        onChange={value => changeTune('fine', value)} format={value => `${value.toFixed(1)} ct`} />
+        resetValue={0} onChange={value => changeTune('fine', value)} format={value => `${value.toFixed(1)} ct`} />
       <label className="wave-reverse"><input type="checkbox" checked={draft.reversed}
         onChange={event => changeEdit(current => ({ ...current, reversed: event.target.checked }))} /> REVERSE</label>
       <button onClick={snapTune}>SEMITONE SNAP</button>

@@ -28,19 +28,19 @@ export default function LfoEditor({ snapshot }: { snapshot: Snapshot }) {
     </svg>
     <div className="lfo-controls">
       <RotaryControl label="DESTINATION" value={values.destination} min={0} max={2} step={1}
-        onChange={value => change('destination', value)}
+        resetValue={0} onChange={value => change('destination', value)}
         format={value => ['OFF', 'PITCH', 'CUTOFF'][value]} accent="#d2b6e4" />
       <RotaryControl label="SHAPE" value={values.shape} min={0} max={3} step={1}
-        onChange={value => change('shape', value)}
+        resetValue={0} onChange={value => change('shape', value)}
         format={value => ['SINE', 'TRIANGLE', 'SQUARE', 'SAW'][value]} accent="#d2b6e4" />
       <RotaryControl label="PHASE" value={values.phase} min={0} max={1} step={1}
-        onChange={value => change('phase', value)}
+        resetValue={0} onChange={value => change('phase', value)}
         format={value => ['RESET', 'FREE-RUNNING'][value]} accent="#d2b6e4" />
       <RotaryControl label="RATE" value={values.rate} min={0.05} max={20} step={0.001}
-        scale="log" onChange={value => change('rate', value)}
+        scale="log" resetValue={1} onChange={value => change('rate', value)}
         format={value => `${value.toFixed(2)} Hz`} accent="#d2b6e4" />
       <RotaryControl label="DEPTH" value={values.depth} min={0} max={24} step={0.1}
-        onChange={value => change('depth', value)}
+        resetValue={0} onChange={value => change('depth', value)}
         format={value => `${value.toFixed(1)} st`} accent="#d2b6e4" />
     </div>
     <p>FREE-RUNNING PHASE CONTINUES BETWEEN NOTES. RATE IS IN HZ, WITHOUT TEMPO SYNC.</p>

@@ -37,6 +37,12 @@ export default function App() {
   useEffect(() => { if (context) contextFirst.current?.focus() }, [context])
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
   const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
+  const [editorVisible, setEditorVisible] = useState(() => !document.hidden)
+  useEffect(() => {
+    const update = () => setEditorVisible(!document.hidden)
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
   const [kitsOpen, setKitsOpen] = useState(false)
   const [lightweight, setLightweight] = useState(() => {
     try { return window.localStorage.getItem('hyperreal.lightweight') === '1' }
@@ -51,13 +57,14 @@ export default function App() {
   const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
   useEffect(() => { if (kitsOpen) kitsClose.current?.focus() }, [kitsOpen])
   useEffect(() => {
-    void setMixerMetering(activeTab === 'mixer')
+    void setMixerMetering(editorVisible && activeTab === 'mixer')
     return () => { void setMixerMetering(false) }
-  }, [activeTab])
+  }, [activeTab, editorVisible])
   const [auditionFlash, setAuditionFlash] = useState<number | null>(null)
   const auditionTimer = useRef<number | undefined>(undefined)
   const [operationError, setOperationError] = useState('')
   useEffect(() => {
+    if (!editorVisible) return
     let alive = true
     let inFlight = false
     let lastMidiCounts: number[] | null = null
@@ -91,7 +98,7 @@ export default function App() {
       : activeTab === 'waveform' ? 50 : activeTab === 'mixer' ? 40 : 250
     const timer = window.setInterval(() => void refresh(), interval)
     return () => { alive = false; window.clearInterval(timer); window.clearTimeout(auditionTimer.current) }
-  }, [activeTab, lightweight])
+  }, [activeTab, lightweight, editorVisible])
 
   const selected = snapshot.selectedPad
   const selectedLabel = String(selected + 1).padStart(2, '0')
@@ -160,7 +167,7 @@ export default function App() {
       </div>
       <div className="display-tab-panel" id="editing-panel" role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}>
-        {activeTab === 'waveform' && <WaveformEditor key={selected} snapshot={snapshot} />}
+        {activeTab === 'waveform' && <WaveformEditor key={selected} snapshot={snapshot} visible={editorVisible} />}
         {activeTab === 'amp' && <AmplitudeEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'filter' && <FilterEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'lfo' && <LfoEditor key={selected} snapshot={snapshot} />}

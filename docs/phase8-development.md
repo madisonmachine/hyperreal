@@ -18,6 +18,14 @@ Pad buttons expose their state and output in their accessible label. Enter selec
 
 A noninteractive headless Edge render returned a blank page in this environment, so it did not verify the visual result. Cubase visual inspection remains pending; no mouse-based Computer Use was performed.
 
+## Third slice: hidden-editor work and control reset
+
+When the WebView reports that its document is hidden, the editor stops snapshot polling, disables mixer metering requests and cancels the waveform playback cursor animation. It resumes those activities when the document becomes visible. The plugin editor destructor also retains its existing native metering shutdown. This avoids unnecessary editor-side work when a host hides the WebView; hosts that do not expose a visibility change still need host-level observation.
+
+Every rotary control now supports double-click and Delete/Backspace to reset to an explicit value. The reset target appears in the control tooltip and accessible description. Amplitude, filter and LFO controls reset to their parameter defaults; waveform trim, fades, zoom, view and tuning reset to their natural starting values. Filter resonance uses 0.001 steps so its 0.707 default can be restored exactly. Existing arrow, Page, Home and End key controls remain available.
+
+The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (FB9851A24ACF89B6B28E2A8CB8235E02D5D2F30E8EDEFBDF2698E0131470B272); the previous bundle is backed up under build/host-backup/pre-phase8-visibility-2026-11-24_16-22-51.vst3.
+
 ## Remaining Phase 8 work
 
-Refine the chassis and controls against the brief, verify responsive layout and keyboard use at supported sizes in the host, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.
+Refine the chassis and controls against the brief, verify responsive layout, reset gestures and keyboard use at supported sizes in the host, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.

@@ -28,15 +28,16 @@ export default function FilterEditor({ snapshot }: { snapshot: Snapshot }) {
   return <div className="filter-editor">
     <div className="filter-controls">
       <RotaryControl label="MODE" value={values.mode} min={0} max={3} step={1}
+        resetValue={0}
         onChange={value => change('mode', value)}
         format={value => ['OFF', 'LOW-PASS', 'HIGH-PASS', 'BAND-PASS'][value]} accent="#9ed3be" />
       <RotaryControl label="CUTOFF" value={values.cutoff} min={20} max={20000} step={1}
-        scale="log" onChange={value => change('cutoff', value)}
+        scale="log" resetValue={20000} onChange={value => change('cutoff', value)}
         format={value => `${Math.round(value)} Hz`} accent="#9ed3be" />
-      <RotaryControl label="RESONANCE Q" value={values.resonance} min={0.5} max={10} step={0.01}
-        onChange={value => change('resonance', value)} format={value => value.toFixed(2)} accent="#9ed3be" />
+      <RotaryControl label="RESONANCE Q" value={values.resonance} min={0.5} max={10} step={0.001}
+        resetValue={0.707} onChange={value => change('resonance', value)} format={value => value.toFixed(3)} accent="#9ed3be" />
       <RotaryControl label="ENVELOPE DEPTH" value={values.depth} min={-48} max={48} step={0.1}
-        onChange={value => change('depth', value)} format={value => `${value.toFixed(1)} st`} accent="#9ed3be" />
+        resetValue={0} onChange={value => change('depth', value)} format={value => `${value.toFixed(1)} st`} accent="#9ed3be" />
     </div>
     <span className="filter-heading">FILTER ENVELOPE</span>
     <svg viewBox="0 0 240 80" role="img" aria-label="Independent filter attack, decay, sustain and release graph">
@@ -44,7 +45,8 @@ export default function FilterEditor({ snapshot }: { snapshot: Snapshot }) {
     </svg>
     <div className="filter-controls">{stages.map(({ field, label, max, unit }) =>
       <RotaryControl key={field} label={label} value={values[field]} min={0} max={max}
-        step={0.001} onChange={value => change(field, value)}
+        step={0.001} resetValue={field === 'sustain' ? 1 : 0}
+        onChange={value => change(field, value)}
         format={value => `${value.toFixed(3)}${unit}`} accent="#9ed3be" />)}</div>
     <p>MODE AND ENVELOPE APPLY TO NEW NOTES. CUTOFF, Q AND DEPTH MOVE ACTIVE VOICES.</p>
     {error && <p className="operation-error" role="alert">{error}</p>}
