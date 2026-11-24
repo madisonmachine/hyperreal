@@ -46,6 +46,8 @@ The short-window layout now reduces pad and chassis spacing so all 16 pads and t
 
 The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (9A875D4951087C46C8EF32A37B6B5132DD452A1F9A0234202BE6E900B54C1F4B); the previous bundle is backed up under build/host-backup/pre-phase8-compact-mixer-2026-11-24_18-49-04.vst3.
 
+The visual regression check is now repeatable with `python tests/ui/headless_layout_smoke.py` after building `packages/ui`. It calibrates Edge's headless viewport and verifies the pad grid, footer, compact Mixer scroll directions and controls, expanded Mixer, and Kits dialog at 640 × 700, plus Waveform and Mixer at 820 × 900. All six cases pass with GPU acceleration disabled. This checks DOM geometry in headless Edge; Cubase-hosted interaction and performance still need the host acceptance pass.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
