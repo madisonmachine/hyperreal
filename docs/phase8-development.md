@@ -48,6 +48,16 @@ The production UI and Release VST3 built, both native CTest suites passed, and p
 
 The visual regression check is now repeatable with `python tests/ui/headless_layout_smoke.py` after building `packages/ui`. It calibrates Edge's headless viewport and verifies the pad grid, footer, compact Mixer scroll directions and controls, expanded Mixer, and Kits dialog at 640 × 700, plus Waveform and Mixer at 820 × 900. All six cases pass with GPU acceleration disabled. This checks DOM geometry in headless Edge; Cubase-hosted interaction and performance still need the host acceptance pass.
 
+## Seventh slice: Mixer overlay and aligned edit display
+
+Mixer now opens from a header button beside Kits in a centered dialog, rather than occupying a selected-pad tab. Its strip scroller, mute/solo controls, pan and master controls remain available. Metering and the faster snapshot cadence run while the Mixer dialog is open and stop when it closes or the editor is hidden. The dialog returns keyboard focus to its trigger on close and supports Escape, backdrop dismissal and Tab containment.
+
+The Waveform editor places Zoom, Coarse, Fine, Reverse and Semitone Snap beneath Start, End, Fade In and Fade Out in the right-hand control area. All four selected-pad panels use the same vertical height, including the empty Waveform prompt. At 640 × 700 the panel scrolls internally so the full 16-pad surface and footer remain visible.
+
+Master and mixer faders now map slider travel to −60 through 0 dB, with a separate zero-gain stop. Their labeled graduation positions, numeric readouts and accessible value text use dB. Mixer Pan values sit centered over each slider in a dark LCD-style readout, showing C at center.
+
+The production UI and Release VST3 built. A headless Edge fixture checked the loaded and empty Waveform layouts, four equal-height edit panels, Mixer and Kits dialogs, fader graduations and centered Pan readout at 640 × 700 and 820 × 900. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the installed bundle. The installed per-user VST3 matches the Release bundle file for file; binary SHA-256 is 1812D3E93C4266D43B89595AAAB6E33DA968EA68C4B5A230131748B864D6EB8E. The previous bundle is backed up under build/host-backup/pre-phase8-mixer-overlay-2026-11-24.vst3. Cubase interaction and performance measurements remain pending.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

@@ -7,6 +7,7 @@ import LfoEditor from './LfoEditor'
 import MixerEditor from './MixerEditor'
 import PadContextMixer from './PadContextMixer'
 import KitsEditor from './KitsEditor'
+import GainScale, { faderToGain, formatGainDb, gainToFader } from './GainScale'
 
 const sameSnapshot = (left: Snapshot, right: Snapshot) => {
   if (Object.keys(left).length !== Object.keys(right).length
@@ -52,8 +53,7 @@ export default function App() {
   const contextFirst = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (context) contextFirst.current?.focus() }, [context])
   const [dropProgress, setDropProgress] = useState<{ pad: number; percent: number } | null>(null)
-  const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'|'mixer'>('waveform')
-  const [mixerExpanded, setMixerExpanded] = useState(false)
+  const [activeTab, setActiveTab] = useState<'waveform'|'amp'|'filter'|'lfo'>('waveform')
   const [editorVisible, setEditorVisible] = useState(() => !document.hidden)
   useEffect(() => {
     const update = () => setEditorVisible(!document.hidden)
@@ -61,6 +61,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', update)
   }, [])
   const [kitsOpen, setKitsOpen] = useState(false)
+  const [mixerOpen, setMixerOpen] = useState(false)
   const [lightweight, setLightweight] = useState(() => {
     try { return window.localStorage.getItem('hyperreal.lightweight') === '1' }
     catch { return false }
@@ -71,12 +72,16 @@ export default function App() {
   }, [lightweight])
   const kitsTrigger = useRef<HTMLButtonElement>(null)
   const kitsClose = useRef<HTMLButtonElement>(null)
+  const mixerTrigger = useRef<HTMLButtonElement>(null)
+  const mixerClose = useRef<HTMLButtonElement>(null)
   const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
+  const closeMixer = () => { setMixerOpen(false); window.requestAnimationFrame(() => mixerTrigger.current?.focus()) }
   useEffect(() => { if (kitsOpen) kitsClose.current?.focus() }, [kitsOpen])
+  useEffect(() => { if (mixerOpen) mixerClose.current?.focus() }, [mixerOpen])
   useEffect(() => {
-    void setMixerMetering(editorVisible && activeTab === 'mixer')
+    void setMixerMetering(editorVisible && mixerOpen)
     return () => { void setMixerMetering(false) }
-  }, [activeTab, editorVisible])
+  }, [mixerOpen, editorVisible])
   const [auditionFlash, setAuditionFlash] = useState<number | null>(null)
   const auditionTimer = useRef<number | undefined>(undefined)
   const [operationError, setOperationError] = useState('')
@@ -119,11 +124,11 @@ export default function App() {
     }
     void refresh()
     const interval = lightweight
-      ? activeTab === 'waveform' ? 120 : activeTab === 'mixer' ? 100 : 350
-      : activeTab === 'waveform' ? 50 : activeTab === 'mixer' ? 40 : 250
+      ? mixerOpen ? 100 : activeTab === 'waveform' ? 120 : 350
+      : mixerOpen ? 40 : activeTab === 'waveform' ? 50 : 250
     const timer = window.setInterval(() => void refresh(), interval)
     return () => { alive = false; window.clearInterval(timer); window.clearTimeout(auditionTimer.current) }
-  }, [activeTab, lightweight, editorVisible])
+  }, [activeTab, mixerOpen, lightweight, editorVisible])
 
   const selected = snapshot.selectedPad
   const selectedLabel = String(selected + 1).padStart(2, '0')
@@ -166,9 +171,11 @@ export default function App() {
   return <main className={'chassis'+(lightweight ? ' is-lightweight' : '')}
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
     onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
-    <header><strong>HYPERREAL</strong><button ref={kitsTrigger} type="button"
+    <header><strong>HYPERREAL</strong><div className="header-actions"><button ref={mixerTrigger} type="button"
+      className="mixer-open" aria-haspopup="dialog" aria-expanded={mixerOpen}
+      onClick={() => { setContext(null); setKitsOpen(false); setMixerOpen(true) }}>MIXER</button><button ref={kitsTrigger} type="button"
       className="kits-open" aria-haspopup="dialog" aria-expanded={kitsOpen}
-      onClick={() => { setContext(null); setKitsOpen(true) }}>KITS</button></header>
+      onClick={() => { setContext(null); setMixerOpen(false); setKitsOpen(true) }}>KITS</button></div></header>
     <section className="display">
       <div className="display-row"><span>PAD {selectedLabel} / MIDI {selected + 36}</span><span>{snapshot.status.toUpperCase()}</span></div>
       <h1 title={snapshot.sampleName || undefined}>{snapshot.sampleName || 'NO SAMPLE LOADED'}</h1>
@@ -176,7 +183,7 @@ export default function App() {
         <p className="display-notice" role="status">{snapshot.message}</p>}
       {snapshot.status === 'loading' && <button className="cancel-load" onClick={() => void cancelLoad(selected)}>CANCEL LOAD</button>}
       <div className="display-tabs" role="tablist" aria-label="Selected pad editing">
-        {([['waveform', 'WAVEFORM'], ['amp', 'AMP ENVELOPE'], ['filter', 'FILTER'], ['lfo', 'LFO'], ['mixer', 'MIXER']] as const)
+        {([['waveform', 'WAVEFORM'], ['amp', 'AMP ENVELOPE'], ['filter', 'FILTER'], ['lfo', 'LFO']] as const)
           .map(([tab, label]) => <button key={tab} id={`tab-${tab}`} role="tab"
             aria-selected={activeTab === tab} aria-controls="editing-panel"
             tabIndex={activeTab === tab ? 0 : -1}
@@ -184,22 +191,18 @@ export default function App() {
             onKeyDown={event => {
               if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
               event.preventDefault()
-              const order = ['waveform', 'amp', 'filter', 'lfo', 'mixer'] as const
-              const next = order[(order.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 4)) % 5]
+              const order = ['waveform', 'amp', 'filter', 'lfo'] as const
+              const next = order[(order.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 3)) % 4]
               setActiveTab(next)
               document.getElementById(`tab-${next}`)?.focus()
             }}>{label}</button>)}
       </div>
-      <div className={'display-tab-panel'+(activeTab === 'mixer' && mixerExpanded ? ' mixer-expanded' : '')} id="editing-panel" role="tabpanel"
+      <div className="display-tab-panel" id="editing-panel" role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}>
         {activeTab === 'waveform' && <WaveformEditor key={selected} snapshot={snapshot} visible={editorVisible} />}
         {activeTab === 'amp' && <AmplitudeEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'filter' && <FilterEditor key={selected} snapshot={snapshot} />}
         {activeTab === 'lfo' && <LfoEditor key={selected} snapshot={snapshot} />}
-        {activeTab === 'mixer' && <MixerEditor snapshot={snapshot}
-          expanded={mixerExpanded} onToggleExpanded={() => setMixerExpanded(value => !value)}
-          onFlag={togglePadFlag}
-          onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />}
       </div>
     </section>
     <section className="pad-settings" aria-label={'Pad '+selectedLabel+' playback settings'}>
@@ -261,8 +264,8 @@ export default function App() {
       </span></div>)}</section>
       <label className="master-fader"><span>MASTER<br/>GAIN</span>
         <span className="master-fader-body">
-          <input type="range" min="0" max="1" step="0.01" value={snapshot.masterGain}
-            onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, masterGain:value })); void setMasterGain(value) }} />
+          <span className="master-fader-track"><input type="range" aria-label="Master gain" aria-valuetext={formatGainDb(snapshot.masterGain)} min="0" max="1" step="0.001" value={gainToFader(snapshot.masterGain)}
+            onChange={event => { const value = faderToGain(Number(event.target.value)); setSnapshot(current => ({ ...current, masterGain:value })); void setMasterGain(value) }} /><GainScale /></span>
           <span className="master-leds">
             {(['Left', 'Right'] as const).map(channel => {
               const peak = channel === 'Left' ? snapshot.masterPeakLeft : snapshot.masterPeakRight
@@ -280,7 +283,7 @@ export default function App() {
             })}
           </span>
         </span>
-        <output>{Math.round(snapshot.masterGain * 100)}%</output>
+        <output>{formatGainDb(snapshot.masterGain)}</output>
       </label></div>
     {context && <>
       <div className="context-dismiss" onClick={() => { setContext(null); setPending(null) }} />
@@ -323,6 +326,23 @@ export default function App() {
         <div className="kits-dialog-header"><h2 id="kits-title">KITS</h2>
           <button ref={kitsClose} type="button" aria-label="Close Kits" onClick={closeKits}>X</button></div>
         <KitsEditor snapshot={snapshot} onChanged={() => { void readSnapshot().then(setSnapshot) }} />
+      </section>
+    </div>}
+    {mixerOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeMixer() }}
+      onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
+      <section className="kits-dialog mixer-dialog" role="dialog" aria-modal="true" aria-labelledby="mixer-title"
+        onKeyDown={event => {
+          if (event.key === 'Escape') { event.stopPropagation(); closeMixer() }
+          if (event.key !== 'Tab') return
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]'))
+          const first = controls[0], last = controls[controls.length - 1]
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+        }}>
+        <div className="kits-dialog-header"><h2 id="mixer-title">MIXER</h2>
+          <button ref={mixerClose} type="button" aria-label="Close Mixer" onClick={closeMixer}>X</button></div>
+        <MixerEditor snapshot={snapshot} onFlag={togglePadFlag}
+          onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />
       </section>
     </div>}
     <footer><span>LEFT-CLICK AUDITION · RIGHT-CLICK OPTIONS · DROP SAMPLE</span>

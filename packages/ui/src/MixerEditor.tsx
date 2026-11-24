@@ -1,18 +1,20 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { setPadMixer, type PadSnapshot, type Snapshot } from './bridge'
 import { useShapingControls } from './useShapingControls'
+import GainScale, { faderToGain, formatGainDb, gainToFader } from './GainScale'
 
-type Props = { snapshot: Snapshot; onFlag: (pad: number, flag: 'muted'|'solo') => void; onMasterGain: (value: number) => void; expanded: boolean; onToggleExpanded: () => void }
+type Props = { snapshot: Snapshot; onFlag: (pad: number, flag: 'muted'|'solo') => void; onMasterGain: (value: number) => void }
 const thresholds = [1, .85, .7, .5, .35, .22, .13, .07, .03, .01]
 
 function LevelFader({ label, value, peak, clip, onChange }: {
   label: string; value: number; peak: number; clip: boolean; onChange: (value: number) => void
 }) {
   return <div className="mixer-level">
-    <div className="mixer-level-heading"><span>{label}</span><output>{Math.round(value * 100)}%</output></div>
+    <div className="mixer-level-heading"><span>{label}</span><output>{formatGainDb(value)}</output></div>
     <div className="mixer-fader-assembly">
-      <input className="mixer-level-input" aria-label={label + ' level'} type="range" min="0" max="1" step="0.01"
-        value={value} onChange={event => onChange(Number(event.target.value))} />
+      <input className="mixer-level-input" aria-label={label + ' level'} aria-valuetext={formatGainDb(value)} type="range" min="0" max="1" step="0.001"
+        value={gainToFader(value)} onChange={event => onChange(faderToGain(Number(event.target.value)))} />
+      <GainScale />
       <div className="mixer-level-meter" role="meter" aria-label={label + ' output peak'}
         aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.min(1, peak)}
         aria-valuetext={clip ? 'CLIP' : Math.round(peak * 100) + '% peak'}>
@@ -38,7 +40,7 @@ function MixerStrip({ snapshot, pad, onFlag }: Pick<Props, 'snapshot'|'onFlag'> 
     <small title={pad.sampleName}>{pad.sampleName || 'EMPTY'}</small>
     <LevelFader label={'Pad ' + label} value={values.level} peak={pad.meterPeak}
       clip={pad.meterClip} onChange={value => change('level', value)} />
-    <label>PAN <output>{values.pan < -0.005 ? 'L' + Math.round(-values.pan * 100)
+    <label className="mixer-pan">PAN <output>{values.pan < -0.005 ? 'L' + Math.round(-values.pan * 100)
       : values.pan > 0.005 ? 'R' + Math.round(values.pan * 100) : 'C'}</output>
       <input aria-label={'Pad ' + label + ' pan'} type="range" min="-1" max="1" step="0.01"
         value={values.pan} onChange={event => change('pan', Number(event.target.value))} />
@@ -54,7 +56,7 @@ function MixerStrip({ snapshot, pad, onFlag }: Pick<Props, 'snapshot'|'onFlag'> 
   </div>
 }
 
-export default function MixerEditor({ snapshot, onFlag, onMasterGain, expanded, onToggleExpanded }: Props) {
+export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
@@ -75,8 +77,6 @@ export default function MixerEditor({ snapshot, onFlag, onMasterGain, expanded, 
   const move = (direction: number) => scroller.current?.scrollBy({ left: direction * 330, behavior: 'smooth' })
   return <div className="mixer-editor">
     <div className="mixer-navigation"><span>PAD MIXER</span><div>
-      <button type="button" className="mixer-expand" aria-pressed={expanded}
-        onClick={onToggleExpanded}>{expanded ? 'COMPACT' : 'EXPAND'}</button>
       <button type="button" aria-label="Scroll mixer left" disabled={!canScrollLeft} onClick={() => move(-1)}>◀</button>
       <button type="button" aria-label="Scroll mixer right" disabled={!canScrollRight} onClick={() => move(1)}>▶</button>
     </div></div>

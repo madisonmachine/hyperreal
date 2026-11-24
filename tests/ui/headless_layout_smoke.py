@@ -41,14 +41,49 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if url.path != "/":
             return super().do_GET()
         mode = parse_qs(url.query).get("mode", ["waveform"])[0]
+        fixture = """
+<script>
+const sample = {
+  schemaVersion: 2, selectedPad: 0,
+  pads: Array.from({length: 16}, (_, index) => ({index, midiNote: index + 36,
+    midiTriggerCount: 0, midiVelocity: 0, status: index ? 'empty' : 'ready',
+    sampleName: index ? '' : 'Test sample.wav', muted: false, solo: false,
+    level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0,
+    meterRms: 0, meterHold: 0, meterClip: false})),
+  sampleName: 'Test sample.wav', status: 'ready', message: '',
+  durationSeconds: 1, sampleRate: 44100, sourceFrames: 44100, sampleRevision: 1,
+  trimStart: 0, trimEnd: 44100, fadeInFrames: 0, fadeOutFrames: 0,
+  reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: 1,
+  masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
+  kitId: '', kitName: '', kitArea: '', kitDirty: false, padLevel: 1,
+  padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
+  clipboardReady: false, voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
+  ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
+  filterMode: 0, filterCutoff: 20000, filterResonance: .707, filterDepth: 0,
+  filterAttack: 0, filterDecay: 0, filterSustain: 1, filterRelease: 0,
+  lfoDestination: 0, lfoShape: 0, lfoRate: 1, lfoDepth: 0, lfoPhaseMode: 0
+};
+window.__JUCE__ = {
+  initialisationData: {__juce__functions: [], __juce__registeredGlobalEventIds: [],
+    __juce__sliders: [], __juce__toggles: [], __juce__comboBoxes: []},
+  postMessage(message) {
+    const {eventId, payload} = JSON.parse(message);
+    if (eventId !== '__juce__invoke') return;
+    const result = payload.name === 'getSnapshot' ? sample : null;
+    queueMicrotask(() => this.backend.emitByBackend('__juce__complete',
+      JSON.stringify({promiseId: payload.resultId, result})));
+  }
+};
+</script>
+""" if mode == "loaded-waveform" else ""
         script = """
 <script>
 window.addEventListener('load', () => setTimeout(() => {
   const mode = MODE;
-  if (mode.startsWith('mixer')) document.querySelector('#tab-mixer')?.click();
+  if (mode === 'mixer') document.querySelector('.mixer-open')?.click();
   if (mode === 'kits') document.querySelector('.kits-open')?.click();
+  if (['amp', 'filter', 'lfo'].includes(mode)) document.querySelector('#tab-' + mode)?.click();
   setTimeout(() => {
-    if (mode === 'mixer-expanded') document.querySelector('.mixer-expand')?.click();
     setTimeout(() => {
       const box = selector => {
         const element = document.querySelector(selector);
@@ -63,10 +98,25 @@ window.addEventListener('load', () => setTimeout(() => {
         viewport: { width: window.innerWidth, height: window.innerHeight },
         padCount: document.querySelectorAll('[data-pad-index]').length,
         lastPad: box('[data-pad-index="15"]'), footer: box('footer'),
-        panel: box('.display-tab-panel'), kits: box('.kits-dialog'),
+        panel: box('.display-tab-panel'), kits: box('.kits-dialog:not(.mixer-dialog)'),
+        mixerDialog: box('.mixer-dialog'),
         mixerScroll: box('.mixer-scroll'),
-        expanded: document.querySelector('.mixer-expand')?.getAttribute('aria-pressed'),
-        mixerFlags: document.querySelectorAll('.mixer-strip-flags button').length
+        mixerFlags: document.querySelectorAll('.mixer-strip-flags button').length,
+        gainTicks: document.querySelectorAll('.mixer-dialog .gain-scale .gain-tick').length,
+        gainTickPositions: (() => {
+          const scale = document.querySelector('.mixer-dialog .gain-scale');
+          if (!scale) return null;
+          const bounds = scale.getBoundingClientRect();
+          return Array.from(scale.querySelectorAll('.gain-tick:not(.gain-tick-zero)'))
+            .map(tick => (tick.getBoundingClientRect().top + tick.getBoundingClientRect().height / 2
+              - bounds.top) / bounds.height);
+        })(),
+        panReadout: document.querySelector('.mixer-pan output')?.textContent,
+        wavePrimary: box('.wave-frame-controls .wave-control-row:first-child'),
+        waveTuning: box('.wave-tuning-controls'),
+        waveRotaries: Array.from(document.querySelectorAll('.wave-tuning-controls .rotary-label'))
+          .map(element => element.textContent),
+        waveActions: document.querySelector('.wave-tuning-controls')?.textContent
       };
       const report = document.createElement('pre');
       report.id = 'layout-metrics';
@@ -77,9 +127,9 @@ window.addEventListener('load', () => setTimeout(() => {
 }, 100));
 </script>
 """.replace("MODE", json.dumps(mode))
-        data = (DIST / "index.html").read_text(encoding="utf-8").replace(
-            "</body>", script + "</body>"
-        ).encode("utf-8")
+        page = (DIST / "index.html").read_text(encoding="utf-8")
+        data = page.replace("<script type=\"module\"", fixture + "<script type=\"module\"")
+        data = data.replace("</body>", script + "</body>").encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -91,6 +141,8 @@ window.addEventListener('load', () => setTimeout(() => {
 
 
 def inspect(server_port: int, width: int, height: int, mode: str) -> dict:
+    capture = os.environ.get("HYPERREAL_LAYOUT_CAPTURE") == "1"
+    screenshot = ROOT / "build" / f"layout-{width}x{height}-{mode}.png"
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as profile:
         result = subprocess.run(
             [
@@ -98,6 +150,7 @@ def inspect(server_port: int, width: int, height: int, mode: str) -> dict:
                 "--disable-extensions", "--hide-scrollbars",
                 "--user-data-dir=" + profile, "--virtual-time-budget=2500",
                 f"--window-size={width},{height}", "--dump-dom",
+                *([f"--screenshot={screenshot}"] if capture else []),
                 f"http://127.0.0.1:{server_port}/?mode={mode}",
             ],
             capture_output=True, text=True, timeout=20, check=True,
@@ -123,28 +176,40 @@ def main() -> None:
         calibration = inspect(server.server_port, 640, 700, "waveform")["viewport"]
         frame_width = 640 - calibration["width"]
         frame_height = 700 - calibration["height"]
+        panel_heights = {}
         for width, height, mode in (
-            (640, 700, "waveform"), (640, 700, "mixer"),
-            (640, 700, "mixer-expanded"), (640, 700, "kits"),
-            (820, 900, "waveform"), (820, 900, "mixer"),
+            (640, 700, "waveform"), (640, 700, "amp"),
+            (640, 700, "filter"), (640, 700, "lfo"),
+            (640, 700, "loaded-waveform"),
+            (640, 700, "mixer"), (640, 700, "kits"),
+            (820, 900, "waveform"), (820, 900, "loaded-waveform"),
+            (820, 900, "mixer"),
         ):
             result = inspect(server.server_port, width + frame_width,
                              height + frame_height, mode)
             viewport = result["viewport"]
             assert viewport == {"width": width, "height": height}, (mode, viewport)
             assert result["padCount"] == 16, (mode, "pad count", result)
-            if mode != "mixer-expanded":
-                assert inside(result["lastPad"], viewport), (mode, "last pad clipped", result)
-                assert inside(result["footer"], viewport), (mode, "footer clipped", result)
+            assert inside(result["lastPad"], viewport), (mode, "last pad clipped", result)
+            assert inside(result["footer"], viewport), (mode, "footer clipped", result)
+            panel_heights.setdefault((width, height), set()).add(result["panel"]["height"])
             if mode == "kits":
                 assert inside(result["kits"], viewport), (mode, "Kits clipped", result)
+            if mode == "loaded-waveform":
+                assert result["wavePrimary"] and result["waveTuning"], result
+                assert result["waveTuning"]["top"] >= result["wavePrimary"]["bottom"], result
+                assert result["waveRotaries"][:3] == ["ZOOM", "COARSE", "FINE"], result
+                assert "REVERSE" in result["waveActions"] and "SEMITONE SNAP" in result["waveActions"]
             if mode == "mixer":
-                assert result["panel"]["scrollHeight"] > result["panel"]["clientHeight"]
+                assert inside(result["mixerDialog"], viewport), (mode, "Mixer clipped", result)
                 assert result["mixerScroll"]["scrollWidth"] > result["mixerScroll"]["clientWidth"]
                 assert result["mixerFlags"] == 32
-            if mode == "mixer-expanded":
-                assert result["expanded"] == "true" and result["mixerFlags"] == 32
+                assert result["gainTicks"] == 17 * 8 and result["panReadout"] == "C"
+                expected = [0, 6, 12, 24, 36, 48, 60]
+                assert all(abs(actual - db / 60) < .02 for actual, db in
+                           zip(result["gainTickPositions"], expected)), result
             print(f"{width}x{height} {mode}: OK")
+        assert all(len(heights) == 1 for heights in panel_heights.values()), panel_heights
     finally:
         server.shutdown()
         thread.join(timeout=5)

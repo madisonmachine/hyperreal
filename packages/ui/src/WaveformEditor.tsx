@@ -430,7 +430,7 @@ export default function WaveformEditor({ snapshot, visible = true }: { snapshot:
         <div className="wave-readout"><span>START {seconds(draft.startFrame)} S</span><span>END {seconds(draft.endFrame)} S</span></div>
         <div className="wave-readout"><span>{frames} FRAMES</span><span>PLAYBACK ~{playbackSeconds} S</span></div>
       </div>
-      <div className="wave-frame-controls">
+      <div className="wave-frame-controls"><div className="wave-control-row">
         <RotaryControl label="START" value={draft.startFrame} min={0} max={draft.endFrame - 1} step={1}
           resetValue={0}
           onChange={value => changeEdit(edit => ({ ...edit, startFrame: value }))}
@@ -447,9 +447,7 @@ export default function WaveformEditor({ snapshot, visible = true }: { snapshot:
           max={draft.endFrame - draft.startFrame} step={1} resetValue={0}
           onChange={value => changeEdit(edit => ({ ...edit, fadeOutFrames: value }))}
           format={value => `${value} fr`} />
-      </div>
-    </div>
-    <div className="wave-bottom-controls" aria-label="Waveform view and pad tuning">
+      </div><div className="wave-control-row wave-tuning-controls" aria-label="Waveform view and pad tuning">
       <RotaryControl label="ZOOM" value={[1, 2, 4, 8].indexOf(zoom)} min={0} max={3} step={1}
         resetValue={0}
         onChange={value => { setZoom([1, 2, 4, 8][value]); setView(0) }}
@@ -463,6 +461,7 @@ export default function WaveformEditor({ snapshot, visible = true }: { snapshot:
       <label className="wave-reverse"><input type="checkbox" checked={draft.reversed}
         onChange={event => changeEdit(current => ({ ...current, reversed: event.target.checked }))} /> REVERSE</label>
       <button onClick={snapTune}>SEMITONE SNAP</button>
+      </div></div>
     </div>
     {error && <p className="operation-error" role="alert">{error}</p>}
   </div>
