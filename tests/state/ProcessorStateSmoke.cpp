@@ -64,6 +64,21 @@ int main()
         std::cerr << "A new kit should start clean\n";
         return 1;
     }
+    const auto freshSnapshot = original.getSnapshot();
+    const auto* freshPads = freshSnapshot.getProperty ("pads", {}).getArray();
+    if (std::abs (static_cast<double> (freshSnapshot.getProperty ("masterGain", -1.0)) - 0.398) > 0.001
+        || std::abs (static_cast<double> (freshSnapshot.getProperty ("padLevel", -1.0)) - 0.398) > 0.001
+        || freshPads == nullptr || freshPads->size() != SampleEngine::padCount)
+    {
+        std::cerr << "Fresh master or pad gain is not -8 dB\n";
+        return 1;
+    }
+    for (const auto& pad : *freshPads)
+        if (std::abs (static_cast<double> (pad.getProperty ("level", -1.0)) - 0.398) > 0.001)
+        {
+            std::cerr << "Fresh mixer pad gain is not -8 dB\n";
+            return 1;
+        }
     if (original.getBusCount (false) != 17
         || original.getBus (false, 0)->getName() != "Main")
     {
@@ -1268,6 +1283,8 @@ int main()
         || static_cast<int> (operations.getSnapshot().getProperty ("padMode", -1)) != 0
         || static_cast<int> (operations.getSnapshot().getProperty ("voiceLimit", -1)) != 4
         || static_cast<int> (operations.getSnapshot().getProperty ("velocityCurve", -1)) != 1
+        || std::abs (static_cast<double> (
+            operations.getSnapshot().getProperty ("padLevel", -1.0)) - 0.398) > 0.001
         || std::abs (static_cast<double> (
             operations.getSnapshot().getProperty ("ampSustain", -1.0)) - 1.0) > 0.001
         || static_cast<int> (operations.getSnapshot().getProperty ("filterMode", -1)) != 0

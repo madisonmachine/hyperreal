@@ -9,6 +9,7 @@
 
 namespace
 {
+constexpr float defaultMixerGain = 0.398f; // Approximately -8 dB, quantised to the 0.001 parameter step.
 constexpr int stateSchemaVersion = 12;
 constexpr int padCount = 16;
 constexpr char stateMagic[] = { 'H', 'R', '1', '2' };
@@ -747,7 +748,7 @@ bool HyperrealAudioProcessor::clearPad (int pad)
 {
     if (pad < 0 || pad >= padCount || ! engine.clearPad (pad))
         return false;
-    applyPadSettings (pad, { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.0f, 0.0f,
+    applyPadSettings (pad, { defaultMixerGain, 0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.0f, 0.0f,
                              0.0f, 0.0f, 1.0f, 0.0f,
                              0.0f, 20000.0f, 0.707f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
                              0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f });
@@ -1233,14 +1234,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout HyperrealAudioProcessor::cre
     const auto range = juce::NormalisableRange<float> (0.0f, 1.0f, 0.001f);
 
     layout.push_back (std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID { "master.gain.v1", 1 }, "Master gain", range, 1.0f));
+        juce::ParameterID { "master.gain.v1", 1 }, "Master gain", range, defaultMixerGain));
 
     for (int pad = 1; pad <= padCount; ++pad)
     {
         const auto id = juce::String::formatted ("pad.%02d.level.v1", pad);
         const auto name = juce::String::formatted ("Pad %02d level", pad);
         layout.push_back (std::make_unique<juce::AudioParameterFloat>(
-            juce::ParameterID { id, 1 }, name, range, 1.0f));
+            juce::ParameterID { id, 1 }, name, range, defaultMixerGain));
     }
 
     juce::StringArray outputNames { "Main" };

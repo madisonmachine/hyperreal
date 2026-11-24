@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { audition, cancelLoad, chooseSample, clearPad, copyPad, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setMixerMetering, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
+import { audition, cancelLoad, chooseSample, clearPad, copyPad, defaultMixerGain, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setMixerMetering, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
 import WaveformEditor from './WaveformEditor'
 import AmplitudeEditor from './AmplitudeEditor'
 import FilterEditor from './FilterEditor'
@@ -27,15 +27,15 @@ const meterValue = (value: number) => value < 0.0005 ? 0 : Math.round(value * 10
 const initial: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, midiVelocity: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
+    index, midiNote: index + 36, midiTriggerCount: 0, midiVelocity: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: defaultMixerGain, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
   })),
   sampleName: '', status: 'empty', message: '', durationSeconds: 0,
   sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
   trimStart: 0, trimEnd: 0, fadeInFrames: 0, fadeOutFrames: 0,
   reverse: false, playbackFrame: -1, playbackSpeed: 0,
-  masterGain: 1, masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
+  masterGain: defaultMixerGain, masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
   kitId: '', kitName: '', kitArea: '', kitDirty: false,
-  padLevel: 1, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0,
+  padLevel: defaultMixerGain, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0,
   muted: false, solo: false, clipboardReady: false,
   voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,

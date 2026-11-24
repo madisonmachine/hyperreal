@@ -59,18 +59,19 @@ export type Snapshot = {
   lfoPhaseMode: number
 }
 export type Waveform = { schemaVersion: number; pad: number; level: number; sampleRevision: number; minimum: number[]; maximum: number[] }
+export const defaultMixerGain = 0.398
 const demo: Snapshot = {
   schemaVersion: 2, selectedPad: 0,
   pads: Array.from({ length: 16 }, (_, index) => ({
-    index, midiNote: index + 36, midiTriggerCount: 0, midiVelocity: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
+    index, midiNote: index + 36, midiTriggerCount: 0, midiVelocity: 0, status: 'empty', sampleName: '', muted: false, solo: false, level: defaultMixerGain, pan: 0, output: 0, outputActive: true, meterPeak: 0, meterRms: 0, meterHold: 0, meterClip: false
   })),
   sampleName: '', status: 'empty', message: 'Open the plugin to load a sample.',
   durationSeconds: 0, sampleRate: 0, sourceFrames: 0, sampleRevision: 0,
   trimStart: 0, trimEnd: 0, fadeInFrames: 0, fadeOutFrames: 0,
-  reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: 1,
+  reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: defaultMixerGain,
   masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
   kitId: '', kitName: '', kitArea: '', kitDirty: false,
-  padLevel: 1, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
+  padLevel: defaultMixerGain, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
   clipboardReady: false, voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
   filterMode: 0, filterCutoff: 20000, filterResonance: 0.707, filterDepth: 0,

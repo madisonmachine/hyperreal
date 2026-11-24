@@ -58,6 +58,12 @@ Master and mixer faders now map slider travel to −60 through 0 dB, with a sepa
 
 The production UI and Release VST3 built. A headless Edge fixture checked the loaded and empty Waveform layouts, four equal-height edit panels, Mixer and Kits dialogs, fader graduations and centered Pan readout at 640 × 700 and 820 × 900. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the installed bundle. The installed per-user VST3 matches the Release bundle file for file; binary SHA-256 is 1812D3E93C4266D43B89595AAAB6E33DA968EA68C4B5A230131748B864D6EB8E. The previous bundle is backed up under build/host-backup/pre-phase8-mixer-overlay-2026-11-24.vst3. Cubase interaction and performance measurements remain pending.
 
+## Eighth slice: −8 dB default gain
+
+Fresh Master and all 16 pad level parameters now start at 0.398 linear gain, approximately −8.0 dB on the visible fader scale. Clear Pad restores its level to the same default. The UI's initial and browser-demo snapshots use that value, so no 0 dB flash appears before the native snapshot arrives. Stored gain values in existing host projects and kits still recall as saved.
+
+The production UI and Release VST3 built. The headless layout fixture confirms −8.0 dB readouts on Master and the first Mixer pad at both supported preview sizes. Native regression checks cover the fresh Master, all 16 fresh pad levels, and Clear Pad. Both CTest suites and synchronous pluginval strictness 5 with GUI tests skipped passed on the build and installed bundle. The per-user Cubase VST3 matches the Release bundle file for file; binary SHA-256 is EF00061A1783CAFA1A6B00B7000AF74842AFDE0FD8D3347DEEC48F406CD1E63A. The prior bundle is backed up under build/host-backup/pre-phase8-minus8-gain-2026-11-24_19-59-07.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

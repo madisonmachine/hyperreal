@@ -48,14 +48,14 @@ const sample = {
   pads: Array.from({length: 16}, (_, index) => ({index, midiNote: index + 36,
     midiTriggerCount: 0, midiVelocity: 0, status: index ? 'empty' : 'ready',
     sampleName: index ? '' : 'Test sample.wav', muted: false, solo: false,
-    level: 1, pan: 0, output: 0, outputActive: true, meterPeak: 0,
+    level: .398, pan: 0, output: 0, outputActive: true, meterPeak: 0,
     meterRms: 0, meterHold: 0, meterClip: false})),
   sampleName: 'Test sample.wav', status: 'ready', message: '',
   durationSeconds: 1, sampleRate: 44100, sourceFrames: 44100, sampleRevision: 1,
   trimStart: 0, trimEnd: 44100, fadeInFrames: 0, fadeOutFrames: 0,
-  reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: 1,
+  reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: .398,
   masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
-  kitId: '', kitName: '', kitArea: '', kitDirty: false, padLevel: 1,
+  kitId: '', kitName: '', kitArea: '', kitDirty: false, padLevel: .398,
   padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
   clipboardReady: false, voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
@@ -112,6 +112,8 @@ window.addEventListener('load', () => setTimeout(() => {
               - bounds.top) / bounds.height);
         })(),
         panReadout: document.querySelector('.mixer-pan output')?.textContent,
+        masterGainReadout: document.querySelector('.master-fader>output')?.textContent,
+        firstPadGainReadout: document.querySelector('.mixer-strip .mixer-level-heading output')?.textContent,
         wavePrimary: box('.wave-frame-controls .wave-control-row:first-child'),
         waveTuning: box('.wave-tuning-controls'),
         waveRotaries: Array.from(document.querySelectorAll('.wave-tuning-controls .rotary-label'))
@@ -190,6 +192,7 @@ def main() -> None:
             viewport = result["viewport"]
             assert viewport == {"width": width, "height": height}, (mode, viewport)
             assert result["padCount"] == 16, (mode, "pad count", result)
+            assert result["masterGainReadout"] == "-8.0 dB", (mode, "master default", result)
             assert inside(result["lastPad"], viewport), (mode, "last pad clipped", result)
             assert inside(result["footer"], viewport), (mode, "footer clipped", result)
             panel_heights.setdefault((width, height), set()).add(result["panel"]["height"])
@@ -205,6 +208,7 @@ def main() -> None:
                 assert result["mixerScroll"]["scrollWidth"] > result["mixerScroll"]["clientWidth"]
                 assert result["mixerFlags"] == 32
                 assert result["gainTicks"] == 17 * 8 and result["panReadout"] == "C"
+                assert result["firstPadGainReadout"] == "-8.0 dB", result
                 expected = [0, 6, 12, 24, 36, 48, 60]
                 assert all(abs(actual - db / 60) < .02 for actual, db in
                            zip(result["gainTickPositions"], expected)), result
