@@ -31,6 +31,7 @@ const initial: Snapshot = {
 export default function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>(initial)
   const [swapTarget, setSwapTarget] = useState(1)
+  const [focusedPad, setFocusedPad] = useState(0)
   const [pending, setPending] = useState<{ kind: 'paste'|'swap'|'clear'; pad: number; otherPad?: number } | null>(null)
   const [context, setContext] = useState<{ pad: number; x: number; y: number } | null>(null)
   const contextFirst = useRef<HTMLButtonElement>(null)
@@ -146,7 +147,7 @@ export default function App() {
       onClick={() => { setContext(null); setKitsOpen(true) }}>KITS</button></header>
     <section className="display">
       <div className="display-row"><span>PAD {selectedLabel} / MIDI {selected + 36}</span><span>{snapshot.status.toUpperCase()}</span></div>
-      <h1>{snapshot.sampleName || 'NO SAMPLE LOADED'}</h1>
+      <h1 title={snapshot.sampleName || undefined}>{snapshot.sampleName || 'NO SAMPLE LOADED'}</h1>
       {(snapshot.status === 'error' || snapshot.status === 'loading') && snapshot.message &&
         <p className="display-notice" role="status">{snapshot.message}</p>}
       {snapshot.status === 'loading' && <button className="cancel-load" onClick={() => void cancelLoad(selected)}>CANCEL LOAD</button>}
@@ -185,21 +186,44 @@ export default function App() {
       <span>OUTPUT {snapshot.padOutput === 0 ? 'MAIN' : `PAD ${String(snapshot.padOutput).padStart(2, '0')}`}{!snapshot.pads[selected]?.outputActive && ' (INACTIVE → MAIN)'}</span>
     </section>
     {operationError && <p className="operation-error" role="alert">{operationError}</p>}
-    <div className="performance-surface"><section className="pads" aria-label="Sixteen drum pads">{snapshot.pads.map((pad) =>
+    <div className="performance-surface"><section className="pads" aria-label="Sixteen drum pads. Use arrow keys to move between pads, Enter to select or audition, and Shift F10 for options.">{snapshot.pads.map((pad) =>
       <div key={pad.midiNote} className="pad-cell"
         onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' } }}
         onDrop={event => { event.preventDefault(); event.stopPropagation(); handleDroppedFile(pad.index, event.dataTransfer.files[0]) }}>
       <button
         data-pad-index={pad.index}
+        tabIndex={focusedPad === pad.index ? 0 : -1}
+        onFocus={() => setFocusedPad(pad.index)}
         className={'pad '+pad.status+' '+(pad.index === selected ? 'selected ' : '')+(pad.status === 'ready' ? 'loaded ' : '')+(pad.muted ? 'muted ' : '')+(pad.solo ? 'solo ' : '')+(pad.output > 0 ? 'routed ' : '')+(pad.midiActive ? 'midi-trigger ' : '')+(auditionFlash === pad.index ? 'audition-trigger' : '')}
         style={{ '--strike-strength': Math.max(0, Math.min(1, pad.midiVelocity ?? 1)) } as CSSProperties}
         onClick={() => { setContext(null); setPending(null); setOperationError(''); void selectPad(pad.index); if (pad.status === 'ready') { void audition(pad.index); setAuditionFlash(pad.index); window.clearTimeout(auditionTimer.current); auditionTimer.current = window.setTimeout(() => setAuditionFlash(null), 180) } }}
         onContextMenu={event => { event.preventDefault(); setPending(null); const bounds = event.currentTarget.getBoundingClientRect(); setContext({ pad: pad.index, x: event.clientX || bounds.left + 20, y: event.clientY || bounds.top + 20 }); void selectPad(pad.index) }}
-        onKeyDown={event => { if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') { event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); setPending(null); setContext({ pad: pad.index, x: bounds.left + 20, y: bounds.top + 20 }); void selectPad(pad.index) } }}
-        aria-label={'Pad '+(pad.index+1)+', MIDI note '+pad.midiNote+', '+pad.status+(pad.muted ? ', muted' : '')+(pad.solo ? ', solo' : '')+(pad.output > 0 ? ', output pad '+pad.output+(pad.outputActive ? '' : ' inactive') : ', main output')+(pad.status === 'ready' ? '; Enter to audition' : '; Enter to select')+', Shift F10 for options'}
+        onKeyDown={event => {
+          if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') {
+            event.preventDefault()
+            const bounds = event.currentTarget.getBoundingClientRect()
+            setPending(null)
+            setContext({ pad: pad.index, x: bounds.left + 20, y: bounds.top + 20 })
+            void selectPad(pad.index)
+            return
+          }
+          const row = Math.floor(pad.index / 4), column = pad.index % 4
+          const next = event.key === 'ArrowLeft' ? row * 4 + (column + 3) % 4
+            : event.key === 'ArrowRight' ? row * 4 + (column + 1) % 4
+            : event.key === 'ArrowUp' ? ((row + 3) % 4) * 4 + column
+            : event.key === 'ArrowDown' ? ((row + 1) % 4) * 4 + column
+            : event.key === 'Home' ? event.ctrlKey ? 0 : row * 4
+            : event.key === 'End' ? event.ctrlKey ? 15 : row * 4 + 3 : -1
+          if (next >= 0) {
+            event.preventDefault()
+            document.querySelector<HTMLButtonElement>(`[data-pad-index="${next}"]`)?.focus()
+          }
+        }}
+        aria-keyshortcuts="Shift+F10"
+        aria-label={'Pad '+(pad.index+1)+', MIDI note '+pad.midiNote+', '+pad.status+(pad.sampleName ? ', sample '+pad.sampleName : '')+(pad.muted ? ', muted' : '')+(pad.solo ? ', solo' : '')+(pad.output > 0 ? ', output pad '+pad.output+(pad.outputActive ? '' : ' inactive') : ', main output')+(pad.status === 'ready' ? '; Enter to audition' : '; Enter to select')+', Shift F10 for options'}
         aria-pressed={pad.index === selected}>
         <span>{String(pad.index+1).padStart(2,'0')} · {dropProgress?.pad === pad.index ? 'IMPORT '+dropProgress.percent+'%' : pad.midiActive ? 'MIDI' : auditionFlash === pad.index ? 'AUDITION' : pad.status.toUpperCase()}</span>
-        <b>{pad.sampleName || 'UNASSIGNED'}</b>
+        <b title={pad.sampleName || undefined}>{pad.sampleName || 'UNASSIGNED'}</b>
         <span className="pad-foot"><span>MIDI {pad.midiNote}</span>{pad.output > 0 && <span className={'pad-route'+(!pad.outputActive ? ' is-inactive' : '')}>OUT {String(pad.output).padStart(2, '0')}{!pad.outputActive && ' OFF'}</span>}</span>
       </button>
       <span className="pad-toggles">

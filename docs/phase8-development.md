@@ -26,6 +26,12 @@ Every rotary control now supports double-click and Delete/Backspace to reset to 
 
 The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (FB9851A24ACF89B6B28E2A8CB8235E02D5D2F30E8EDEFBDF2698E0131470B272); the previous bundle is backed up under build/host-backup/pre-phase8-visibility-2026-11-24_16-22-51.vst3.
 
+## Fourth slice: four-by-four pad keyboard navigation
+
+The pad grid now has one Tab stop among its 16 pad buttons. Arrow keys move focus by row and column, wrapping at the grid edges; Home and End move to the row edges, and Ctrl+Home and Ctrl+End move to the first and last pad. Enter selects an empty pad or auditions a loaded one, while Shift+F10 retains the pad options action. Mute and Solo buttons remain separately keyboard reachable. Focus movement does not audition or select a pad until the user activates it.
+
+Long sample names remain visually shortened to fit compact pads, but the complete name is now available in the pad's accessible label and a hover tooltip. The selected sample display also exposes its full name on hover. The production UI and Release VST3 built, both native CTest suites passed, and pluginval strictness 5 passed against the build and installed bundle. The installed per-user VST3 binary matches the Release build by SHA-256 (A9F181AFCAB94594D70D2301899F1F4F31E573BD0BBCD2CA476456037B3DDCC3); the prior bundle is backed up under build/host-backup/pre-phase8-pad-keyboard-2026-11-24_17-55-09.vst3.
+
 ## Remaining Phase 8 work
 
 Refine the chassis and controls against the brief, verify responsive layout, reset gestures and keyboard use at supported sizes in the host, and measure editor cost at idle and under dense playback with Full View and Lightweight View. Keep the 2D controls operational if WebView graphics capabilities are limited. Phase 8 is in progress.
