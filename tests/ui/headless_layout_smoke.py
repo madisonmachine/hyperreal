@@ -122,7 +122,8 @@ window.addEventListener('load', () => setTimeout(() => {
         viewport: { width: window.innerWidth, height: window.innerHeight },
         padCount: document.querySelectorAll('[data-pad-index]').length,
         lastPad: box('[data-pad-index="15"]'), footer: box('footer'),
-        panel: box('.display-tab-panel'), kits: box('.kits-dialog:not(.mixer-dialog)'),
+        panel: box('.display-tab-panel'), editorContent: box('.display-tab-panel > *'),
+        kits: box('.kits-dialog:not(.mixer-dialog)'),
         helpDialog: box('.help-dialog'),
         helpTopics: document.querySelectorAll('.help-topics button').length,
         helpTitle: document.querySelector('.help-content h3')?.textContent,
@@ -135,6 +136,7 @@ window.addEventListener('load', () => setTimeout(() => {
         footerText: document.querySelector('footer')?.textContent,
         mixerDialog: box('.mixer-dialog'),
         mixerScroll: box('.mixer-scroll'),
+        mixerNavigationText: document.querySelector('.mixer-navigation')?.textContent,
         mixerScrollLeft: document.querySelector('.mixer-scroll')?.scrollLeft,
         mixerFlags: document.querySelectorAll('.mixer-strip-flags button').length,
         gainTicks: document.querySelectorAll('.mixer-dialog .gain-scale .gain-tick').length,
@@ -249,6 +251,10 @@ def main() -> None:
             assert inside(result["lastPad"], viewport), (mode, "last pad clipped", result)
             assert inside(result["footer"], viewport), (mode, "footer clipped", result)
             panel_heights.setdefault((width, height), set()).add(result["panel"]["height"])
+            if width == 820 and mode in ("loaded-waveform", "filter"):
+                assert result["editorContent"]["height"] <= result["panel"]["clientHeight"], result
+            if mode.startswith("mixer"):
+                assert "PAD MIXER" not in result["mixerNavigationText"], result
             if mode == "kits":
                 assert inside(result["kits"], viewport), (mode, "Kits clipped", result)
             if mode.startswith("help"):

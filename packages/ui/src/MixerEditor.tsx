@@ -120,7 +120,7 @@ export default function MixerEditor({ snapshot, onFlag, onMasterGain }: Props) {
   }, [])
   const move = (direction: number) => scroller.current?.scrollBy({ left: direction * 330, behavior: 'smooth' })
   return <div className="mixer-editor" ref={editor}>
-    <div className="mixer-navigation"><span>PAD MIXER</span><div>
+    <div className="mixer-navigation"><div>
       <button type="button" aria-label="Scroll mixer left" disabled={!canScrollLeft} onClick={() => move(-1)}>◀</button>
       <button type="button" aria-label="Scroll mixer right" disabled={!canScrollRight} onClick={() => move(1)}>▶</button>
     </div></div>

@@ -148,7 +148,7 @@ header{margin-bottom:11px}
 .kits-message{color:#addaa0}
 @media(max-width:700px){.kits-lists{gap:4px}.kits-list time{display:none}.kits-actions{gap:4px}}
 .mixer-editor{width:100%;min-width:0;padding:8px;overflow:hidden}
-.mixer-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;color:#efc68c;font:11px PixelifySans,Consolas,monospace;letter-spacing:.08em}
+.mixer-navigation{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:7px;color:#efc68c;font:11px PixelifySans,Consolas,monospace;letter-spacing:.08em}
 .mixer-navigation>div{display:flex;gap:5px}
 .mixer-navigation button{width:29px;height:22px;padding:0;background:#293226;border:1px solid #938367;color:#f4ce8b;cursor:pointer}
 .mixer-navigation button:disabled{opacity:.35;cursor:default}
@@ -243,7 +243,7 @@ body{min-width:0}
 
 
 /* The four selected-pad editors share one fixed display height. */
-.display-tab-panel,.display-tab-panel:has(.wave-empty){height:228px;min-height:228px;overflow-y:auto;overflow-x:hidden}
+.display-tab-panel,.display-tab-panel:has(.wave-empty){height:198px;min-height:198px;overflow-y:auto;overflow-x:hidden}
 .wave-main{align-items:start}
 .wave-frame-controls{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .wave-control-row{display:flex;align-items:center;justify-content:space-around;gap:3px;min-width:0}

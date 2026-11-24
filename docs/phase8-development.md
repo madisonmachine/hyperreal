@@ -88,6 +88,12 @@ The inactive pad M/S controls use a quieter outline and the active states have s
 
 The production UI and Release VST3 built. Eighteen headless Edge cases checked compact and default layout, equal tab-header geometry, Help navigation and bounds, and Master meter labels. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. After Cubase 15 closed, the per-user VST3 was updated and verified file for file against Release (binary SHA-256 362E104A240DF53A0C06321A3506914714B5AAF1D6B12FB2FC5FFE25AAC83342). The previous bundle is backed up under build/host-backup/pre-phase8-help-2026-11-24_23-21-09.vst3. Cubase interaction and performance measurements remain pending.
 
+## Twelfth slice: shorter equal-height edit panels
+
+Removed the redundant PAD MIXER caption below the Mixer dialog title; horizontal scroll arrows remain aligned at the upper right of the strip area. Measured the actual selected-pad editor content at compact and default sizes. At 820 × 900 the loaded Waveform is the tallest at about 188 px and Filter is about 176 px, so the shared panel height is now 198 px instead of 228 px. All four edit tabs, including the empty Waveform state, retain exactly the same panel height. At 640 × 700 the common 138 px height remains because loaded Waveform and Filter already scroll internally there; reducing it would hide more controls.
+
+The production UI and Release VST3 built. Eighteen headless Edge cases checked equal panel height, fit of the tallest default-size editors, visible pads/footer, and Mixer dialog navigation. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The installed per-user Cubase VST3 matches Release file for file; binary SHA-256 is 8403AB22EED8DE52CCEB651A68DACD4CAAD1868C785FD80F683C3079A807D296. The prior bundle is backed up under build/host-backup/pre-phase8-shorter-tabs-2026-11-24_23-33-24.vst3. Cubase interaction and performance measurements remain pending.
+
 ## Remaining Phase 8 work
 
 Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
