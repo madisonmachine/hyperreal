@@ -466,4 +466,25 @@ PortableKit::LoadResult PortableKit::load (
     output.flush();
     return result;
 }
+
+juce::String PortableKit::inspectName (const juce::File& source)
+{
+    if (! source.existsAsFile() || source.getSize() > maxKitBytes + maxManifestBytes + 1024 * 1024)
+        return {};
+    juce::ZipFile archive (source);
+    const auto index = archive.getIndexOfFileName ("manifest.json");
+    const auto* entry = archive.getEntry (index);
+    if (entry == nullptr || entry->isSymbolicLink || entry->uncompressedSize > maxManifestBytes)
+        return {};
+    juce::MemoryBlock bytes;
+    if (! readEntry (archive, index, bytes))
+        return {};
+    const auto manifest = juce::JSON::parse (juce::String::fromUTF8 (
+        static_cast<const char*> (bytes.getData()), static_cast<int> (bytes.getSize())));
+    if (! manifest.isObject() || ! integer (manifest.getProperty ("schemaVersion", {}), 1, 1))
+        return {};
+    const auto name = manifest.getProperty ("name", {});
+    return name.isString() && ! name.toString().trim().isEmpty()
+           && name.toString().length() <= 64 ? name.toString() : juce::String();
+}
 }

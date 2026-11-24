@@ -22,5 +22,6 @@ public:
                       const juce::String& name, juce::String& error);
     static LoadResult load (const juce::File& source,
                             juce::AudioProcessorValueTreeState& parameterTemplate);
+    static juce::String inspectName (const juce::File& source);
 };
 }

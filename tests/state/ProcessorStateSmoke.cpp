@@ -53,6 +53,11 @@ int main()
     }
 
     HyperrealAudioProcessor original;
+    if (static_cast<bool> (original.getSnapshot().getProperty ("kitDirty", true)))
+    {
+        std::cerr << "A new kit should start clean\n";
+        return 1;
+    }
     if (original.getBusCount (false) != 17
         || original.getBus (false, 0)->getName() != "Main")
     {
@@ -132,7 +137,8 @@ int main()
     HyperrealAudioProcessor routedRecall;
     routedRecall.setStateInformation (routedState.getData(), static_cast<int> (routedState.getSize()));
     if (static_cast<int> (routedRecall.getSnapshot().getProperty ("padOutput", -1)) != 1
-        || std::abs (static_cast<double> (routedRecall.getSnapshot().getProperty ("padPan", -2.0)) - 0.6) > 0.01)
+        || std::abs (static_cast<double> (routedRecall.getSnapshot().getProperty ("padPan", -2.0)) - 0.6) > 0.01
+        || static_cast<bool> (routedRecall.getSnapshot().getProperty ("kitDirty", true)))
     {
         std::cerr << "Pad output or pan was not recalled\n";
         return 1;
@@ -412,6 +418,22 @@ int main()
 
     juce::MemoryBlock state;
     original.getStateInformation (state);
+    if (! static_cast<bool> (original.getSnapshot().getProperty ("kitDirty", false)))
+    {
+        std::cerr << "Pad edits were not marked as unsaved kit changes\n";
+        return 1;
+    }
+    auto* guardedLoad = new juce::DynamicObject();
+    guardedLoad->setProperty ("schemaVersion", 13);
+    guardedLoad->setProperty ("area", "user");
+    guardedLoad->setProperty ("id", "MissingKit");
+    const auto guardedResult = original.loadLibraryKit (juce::var (guardedLoad));
+    if (static_cast<bool> (guardedResult.getProperty ("ok", true))
+        || guardedResult.getProperty ("error", {}).toString() != "UNSAVED_CHANGES")
+    {
+        std::cerr << "Unsaved kit changes were not guarded on replacement\n";
+        return 1;
+    }
     const auto kitFile = file.getSiblingFile ("hyperreal-portable-smoke.hrkit");
     juce::String kitError;
     if (! original.savePortableKit (kitFile, "Portable Smoke", kitError))
@@ -470,6 +492,35 @@ int main()
         std::cerr << "Portable kit manifest omitted settings or pads\n";
         return 1;
     }
+    const auto libraryRoot = file.getSiblingFile (
+        "hyperreal-library-smoke-" + juce::Uuid().toString());
+    const auto factoryKits = libraryRoot.getChildFile ("Factory Kits");
+    const auto myKits = libraryRoot.getChildFile ("My Kits");
+    if (! factoryKits.createDirectory())
+        return 1;
+    hyperreal::KitLibrary library (factoryKits, myKits);
+    juce::String personalId;
+    if (! library.saveNew (state, "Personal Smoke", personalId, kitError)
+        || personalId.isEmpty() || library.list().size() != 1
+        || library.list().front().area != hyperreal::KitLibrary::Area::user
+        || library.list().front().name != "Personal Smoke"
+        || ! library.saveExisting (state, personalId, kitError))
+    {
+        std::cerr << "My Kits storage failed: " << kitError << "\n";
+        return 1;
+    }
+    if (! original.savePortableKit (factoryKits.getChildFile ("FactoryDemo.hrkit"),
+                                    "Factory Smoke", kitError)
+        || library.list().size() != 2
+        || library.remove ("../FactoryDemo", kitError)
+        || ! factoryKits.getChildFile ("FactoryDemo.hrkit").existsAsFile()
+        || ! library.remove (personalId, kitError)
+        || library.list().size() != 1)
+    {
+        std::cerr << "Factory/My Kits write boundary failed\n";
+        return 1;
+    }
+    libraryRoot.deleteRecursively();
     const auto incompleteKit = file.getSiblingFile ("hyperreal-incomplete-smoke.hrkit");
     {
         juce::ZipFile::Builder builder;

@@ -50,6 +50,8 @@ target_sources(HYPERREAL PRIVATE
     packages/engine/SampleEngine.h
     packages/kits/PortableKit.cpp
     packages/kits/PortableKit.h
+    packages/kits/KitLibrary.cpp
+    packages/kits/KitLibrary.h
 )
 
 target_compile_definitions(HYPERREAL PUBLIC

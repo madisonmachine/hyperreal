@@ -24,6 +24,10 @@ export type Snapshot = {
   masterPeakRight: number
   masterClipLeft: boolean
   masterClipRight: boolean
+  kitId: string
+  kitName: string
+  kitArea: ''|'factory'|'user'
+  kitDirty: boolean
   padLevel: number
   padOutput: number
   padPan: number
@@ -65,6 +69,7 @@ const demo: Snapshot = {
   trimStart: 0, trimEnd: 0, fadeInFrames: 0, fadeOutFrames: 0,
   reverse: false, playbackFrame: -1, playbackSpeed: 0, masterGain: 1,
   masterPeakLeft: 0, masterPeakRight: 0, masterClipLeft: false, masterClipRight: false,
+  kitId: '', kitName: '', kitArea: '', kitDirty: false,
   padLevel: 1, padOutput: 0, padPan: 0, padMode: 0, chokeGroup: 0, muted: false, solo: false,
   clipboardReady: false, voiceLimit: 4, velocityCurve: 1, coarseTune: 0, fineTune: 0,
   ampAttack: 0, ampDecay: 0, ampSustain: 1, ampRelease: 0,
@@ -75,6 +80,27 @@ const demo: Snapshot = {
 const nativeAvailable = () => Boolean((window as Window & { __JUCE__?: unknown }).__JUCE__)
 export async function readSnapshot(): Promise<Snapshot> {
   return nativeAvailable() ? await getNativeFunction('getSnapshot')() as Snapshot : demo
+}
+export type KitEntry = { area: 'factory'|'user'; id: string; name: string; modified: number }
+export type KitResult = { ok: boolean; error: string; id: string }
+const unavailableKitResult: KitResult = { ok: false, error: 'Kit library is unavailable.', id: '' }
+export async function listKitLibrary(): Promise<KitEntry[]> {
+  return nativeAvailable() ? await getNativeFunction('listKitLibrary')() as KitEntry[] : []
+}
+export async function saveKitAs(name: string): Promise<KitResult> {
+  return nativeAvailable() ? await getNativeFunction('saveKitAs')({ schemaVersion: 13, name }) as KitResult : unavailableKitResult
+}
+export async function saveCurrentKit(): Promise<KitResult> {
+  return nativeAvailable() ? await getNativeFunction('saveCurrentKit')() as KitResult : unavailableKitResult
+}
+export async function loadLibraryKit(area: KitEntry['area'], id: string, confirmed = false): Promise<KitResult> {
+  return nativeAvailable() ? await getNativeFunction('loadLibraryKit')({ schemaVersion: 13, area, id, confirmed }) as KitResult : unavailableKitResult
+}
+export async function renameLibraryKit(id: string, name: string): Promise<KitResult> {
+  return nativeAvailable() ? await getNativeFunction('renameLibraryKit')({ schemaVersion: 13, id, name }) as KitResult : unavailableKitResult
+}
+export async function deleteLibraryKit(id: string, confirmed: boolean): Promise<KitResult> {
+  return nativeAvailable() ? await getNativeFunction('deleteLibraryKit')({ schemaVersion: 13, id, confirmed }) as KitResult : unavailableKitResult
 }
 export async function setMixerMetering(enabled: boolean): Promise<boolean> {
   return nativeAvailable() ? Boolean(await getNativeFunction('setMixerMetering')({ schemaVersion: 1, enabled })) : false

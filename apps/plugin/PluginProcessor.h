@@ -2,7 +2,9 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../../packages/engine/SampleEngine.h"
+#include "../../packages/kits/KitLibrary.h"
 #include <array>
+#include <mutex>
 
 class HyperrealAudioProcessor final : public juce::AudioProcessor
 {
@@ -30,6 +32,12 @@ public:
     bool savePortableKit (const juce::File& file, const juce::String& name,
                           juce::String& error);
     bool loadPortableKit (const juce::File& file, juce::String& error);
+    juce::var listKitLibrary() const;
+    juce::var saveKitAs (const juce::var& command);
+    juce::var saveCurrentKit();
+    juce::var loadLibraryKit (const juce::var& command);
+    juce::var renameLibraryKit (const juce::var& command);
+    juce::var deleteLibraryKit (const juce::var& command);
 
     void requestSampleLoad (int pad, juce::File file) { engine.requestLoad (pad, std::move (file)); }
     void requestSampleLoadData (int pad, juce::String name, juce::MemoryBlock data)
@@ -73,9 +81,17 @@ private:
                                   int maximum, int minimum = 0, int version = 3);
     std::array<float, 28> readPadSettings (int pad) const;
     void applyPadSettings (int pad, const std::array<float, 28>& values);
+    juce::uint64 kitSignature() const noexcept;
+    void markHostStateRestored();
 
     juce::AudioProcessorValueTreeState parameters;
     SampleEngine engine;
+    hyperreal::KitLibrary kitLibrary;
+    mutable std::mutex kitMetadataMutex;
+    juce::String currentKitId;
+    juce::String currentKitName;
+    juce::String currentKitArea;
+    std::atomic<juce::uint64> cleanKitSignature { 0 };
     std::array<std::atomic<float>*, SampleEngine::padCount> padLevelParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padOutputParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padPanParameters {};

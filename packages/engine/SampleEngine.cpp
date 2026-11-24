@@ -899,6 +899,18 @@ juce::var SampleEngine::getSnapshot (int selectedPad) const
     return juce::var (object);
 }
 
+juce::uint64 SampleEngine::getContentRevisionSignature() const noexcept
+{
+    std::lock_guard lock (controlMutex);
+    juce::uint64 hash = 1469598103934665603ull;
+    for (const auto revision : sampleRevisions)
+    {
+        hash ^= revision;
+        hash *= 1099511628211ull;
+    }
+    return hash;
+}
+
 juce::var SampleEngine::getWaveform (int pad, int level) const
 {
     if (pad < 0 || pad >= padCount || level < 0 || level >= 4)

@@ -1,6 +1,6 @@
 # HYPERREAL
 
-HYPERREAL is a 16-pad drum sampler VST3. Phase 7 development has begun with a native portable kit bundle format and load/save service. The instrument has 16 stereo pad output buses, an internal mixer, shaping controls, native sample loading, a bounded voice engine, non-destructive waveform editing, tuning, and a locally bundled React interface. Phase 4 through 6 Cubase and listening checks are deferred to the entry gate before Phase 9 work; host acceptance is still open.
+HYPERREAL is a 16-pad drum sampler VST3. Phase 7 development includes a portable kit format and a Kits tab for Factory Kits and My Kits. The instrument has 16 stereo pad output buses, an internal mixer, shaping controls, native sample loading, a bounded voice engine, non-destructive waveform editing, tuning, and a locally bundled React interface. Phase 4 through 6 Cubase and listening checks are deferred to the entry gate before Phase 9 work; host acceptance is still open.
 
 The [product brief](brief.docx) defines functionality, the [design brief](design-brief.txt) defines the retro local interface, and the [development plan](plan.docx) defines phase order. Dated entries live in [changelogs](changelogs).
 

@@ -65,6 +65,34 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                    {
                        complete (processor.getSnapshot());
                    })
+                   .withNativeFunction ("listKitLibrary", [this] (const auto&, auto complete)
+                   {
+                       complete (processor.listKitLibrary());
+                   })
+                   .withNativeFunction ("saveKitAs", [this] (const auto& arguments, auto complete)
+                   {
+                       complete (arguments.size() == 1 ? processor.saveKitAs (arguments[0])
+                                                       : juce::var());
+                   })
+                   .withNativeFunction ("saveCurrentKit", [this] (const auto&, auto complete)
+                   {
+                       complete (processor.saveCurrentKit());
+                   })
+                   .withNativeFunction ("loadLibraryKit", [this] (const auto& arguments, auto complete)
+                   {
+                       complete (arguments.size() == 1 ? processor.loadLibraryKit (arguments[0])
+                                                       : juce::var());
+                   })
+                   .withNativeFunction ("renameLibraryKit", [this] (const auto& arguments, auto complete)
+                   {
+                       complete (arguments.size() == 1 ? processor.renameLibraryKit (arguments[0])
+                                                       : juce::var());
+                   })
+                   .withNativeFunction ("deleteLibraryKit", [this] (const auto& arguments, auto complete)
+                   {
+                       complete (arguments.size() == 1 ? processor.deleteLibraryKit (arguments[0])
+                                                       : juce::var());
+                   })
                    .withNativeFunction ("setMixerMetering", [this] (const auto& arguments, auto complete)
                    {
                        const auto valid = arguments.size() == 1 && arguments[0].isObject()

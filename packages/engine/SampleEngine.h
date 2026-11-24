@@ -101,6 +101,7 @@ public:
     void resumeDecodeForTest() noexcept { testPauseDecode.store (false); }
 #endif
     juce::var getSnapshot (int selectedPad = 0) const;
+    juce::uint64 getContentRevisionSignature() const noexcept;
     juce::var getWaveform (int pad, int level) const;
     void writeSampleState (juce::OutputStream& output, bool includeEdits = true) const;
     bool restoreSampleState (juce::InputStream& input, bool hasEdits = true);
