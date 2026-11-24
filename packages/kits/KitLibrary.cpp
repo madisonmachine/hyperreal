@@ -80,13 +80,34 @@ bool KitLibrary::saveNew (const juce::MemoryBlock& state, const juce::String& na
     return false;
 }
 
+juce::String KitLibrary::revision (Area area, const juce::String& id) const
+{
+    if (! validId (id) || path (area, id).isSymbolicLink()
+        || ! path (area, id).existsAsFile())
+        return {};
+    return juce::SHA256 (path (area, id)).toHexString();
+}
+
 bool KitLibrary::saveExisting (const juce::MemoryBlock& state, const juce::String& id,
-                               juce::String& error) const
+                               juce::String& error, const juce::String& expectedRevision) const
 {
     if (! validId (id) || path (Area::user, id).isSymbolicLink()
         || ! path (Area::user, id).existsAsFile())
     {
         error = "The selected My Kit is missing.";
+        return false;
+    }
+    juce::InterProcessLock fileLock ("HYPERREAL-MyKit-" + id);
+    if (! fileLock.enter (0))
+    {
+        error = "This My Kit is being changed by another instance. Try again.";
+        return false;
+    }
+    struct Unlock { juce::InterProcessLock& lock; ~Unlock() { lock.exit(); } } unlock { fileLock };
+    if (expectedRevision.isNotEmpty()
+        && revision (Area::user, id) != expectedRevision)
+    {
+        error = "This My Kit changed in another instance. Load it again or use Save As.";
         return false;
     }
     const auto name = PortableKit::inspectName (path (Area::user, id));
@@ -96,6 +117,66 @@ bool KitLibrary::saveExisting (const juce::MemoryBlock& state, const juce::Strin
         return false;
     }
     return PortableKit::save (state, path (Area::user, id), name, error);
+}
+
+bool KitLibrary::importFile (const juce::File& source,
+                             juce::AudioProcessorValueTreeState& parameters,
+                             juce::String& newId, juce::String& error) const
+{
+    newId.clear();
+    if (! source.hasFileExtension (".hrkit") || source.isSymbolicLink())
+    {
+        error = "Choose a regular .hrkit file.";
+        return false;
+    }
+    auto loaded = PortableKit::load (source, parameters);
+    if (! loaded.succeeded())
+    {
+        error = loaded.error;
+        if (loaded.missingPath.isNotEmpty())
+            error += " " + loaded.missingPath + " (SHA-256 " + loaded.expectedContentId + ")";
+        return false;
+    }
+    const auto name = PortableKit::inspectName (source);
+    if (name.isEmpty())
+    {
+        error = "Kit name is invalid.";
+        return false;
+    }
+    return saveNew (loaded.hostState, name, newId, error);
+}
+
+bool KitLibrary::exportFile (Area area, const juce::String& id,
+                             const juce::File& destination,
+                             juce::AudioProcessorValueTreeState& parameters,
+                             juce::String& error) const
+{
+    if (! validId (id) || path (area, id).isSymbolicLink()
+        || ! path (area, id).existsAsFile())
+    {
+        error = "The selected kit is missing.";
+        return false;
+    }
+    if (! destination.hasFileExtension (".hrkit"))
+    {
+        error = "Export destination must end in .hrkit.";
+        return false;
+    }
+    if (destination == path (area, id) || destination.exists())
+    {
+        error = "Choose a new export file name; the destination already exists.";
+        return false;
+    }
+    auto loaded = PortableKit::load (path (area, id), parameters);
+    if (! loaded.succeeded())
+    {
+        error = loaded.error;
+        return false;
+    }
+    const auto name = PortableKit::inspectName (path (area, id));
+    return name.isNotEmpty()
+        ? PortableKit::save (loaded.hostState, destination, name, error)
+        : (error = "The selected kit name is invalid.", false);
 }
 
 PortableKit::LoadResult KitLibrary::load (
@@ -111,6 +192,18 @@ bool KitLibrary::rename (const juce::String& id, const juce::String& name,
 {
     if (! validId (id) || path (Area::user, id).isSymbolicLink()
         || ! path (Area::user, id).existsAsFile())
+    {
+        error = "The selected My Kit is missing.";
+        return false;
+    }
+    juce::InterProcessLock fileLock ("HYPERREAL-MyKit-" + id);
+    if (! fileLock.enter (0))
+    {
+        error = "This My Kit is being changed by another instance. Try again.";
+        return false;
+    }
+    struct Unlock { juce::InterProcessLock& lock; ~Unlock() { lock.exit(); } } unlock { fileLock };
+    if (! path (Area::user, id).existsAsFile())
     {
         error = "The selected My Kit is missing.";
         return false;
@@ -132,6 +225,13 @@ bool KitLibrary::remove (const juce::String& id, juce::String& error) const
         error = "The selected My Kit is missing.";
         return false;
     }
+    juce::InterProcessLock fileLock ("HYPERREAL-MyKit-" + id);
+    if (! fileLock.enter (0))
+    {
+        error = "This My Kit is being changed by another instance. Try again.";
+        return false;
+    }
+    struct Unlock { juce::InterProcessLock& lock; ~Unlock() { lock.exit(); } } unlock { fileLock };
     if (! path (Area::user, id).deleteFile())
     {
         error = "Could not delete the selected My Kit.";

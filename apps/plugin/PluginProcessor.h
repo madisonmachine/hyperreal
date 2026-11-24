@@ -38,6 +38,8 @@ public:
     juce::var loadLibraryKit (const juce::var& command);
     juce::var renameLibraryKit (const juce::var& command);
     juce::var deleteLibraryKit (const juce::var& command);
+    juce::var importExternalKit (const juce::File& source);
+    juce::var exportLibraryKit (const juce::var& command, const juce::File& destination);
 
     void requestSampleLoad (int pad, juce::File file) { engine.requestLoad (pad, std::move (file)); }
     void requestSampleLoadData (int pad, juce::String name, juce::MemoryBlock data)
@@ -91,6 +93,7 @@ private:
     juce::String currentKitId;
     juce::String currentKitName;
     juce::String currentKitArea;
+    juce::String currentKitRevision;
     std::atomic<juce::uint64> cleanKitSignature { 0 };
     std::array<std::atomic<float>*, SampleEngine::padCount> padLevelParameters {};
     std::array<std::atomic<float>*, SampleEngine::padCount> padOutputParameters {};

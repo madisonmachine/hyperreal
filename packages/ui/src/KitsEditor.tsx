@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { deleteLibraryKit, listKitLibrary, loadLibraryKit, renameLibraryKit,
+import { deleteLibraryKit, exportLibraryKit, importExternalKit, listKitLibrary, loadLibraryKit, renameLibraryKit,
   saveCurrentKit, saveKitAs, type KitEntry, type KitResult, type Snapshot } from './bridge'
 
 type SortOrder = 'name-asc'|'name-desc'|'date-asc'|'date-desc'
@@ -34,11 +34,17 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
       .sort((a, b) => direction * compare(a, b))
   }, [entries, sort])
 
-  const run = async (operation: () => Promise<KitResult>, success: string) => {
+  const run = async (operation: () => Promise<KitResult | null>, success: string) => {
     setBusy(true); setError(''); setMessage('')
     try {
       const result = await operation()
-      if (!result?.ok) { setError(result?.error || 'Kit operation failed.'); return result }
+      if (result === null) return null
+      if (!result.ok) {
+        const missing = result.missingPath ? ' Missing: ' + result.missingPath
+          + (result.expectedContentId ? ' (SHA-256 ' + result.expectedContentId + ')' : '') : ''
+        setError((result.error || 'Kit operation failed.') + missing)
+        return result
+      }
       setMessage(success)
       await refresh()
       onChanged()
@@ -94,6 +100,11 @@ export default function KitsEditor({ snapshot, onChanged }: { snapshot: Snapshot
     </div>
     <div className="kits-actions">
       <button disabled={busy || !selectedEntry} onClick={() => selectedEntry && void load(selectedEntry)}>LOAD KIT</button>
+      <button disabled={busy} onClick={() => void run(importExternalKit, 'Imported kit to My Kits.').then(result => {
+        if (result?.ok) setSelected('user:' + result.id)
+      })}>IMPORT KIT</button>
+      <button disabled={busy || !selectedEntry} onClick={() => selectedEntry &&
+        void run(() => exportLibraryKit(selectedEntry.area, selectedEntry.id), 'Exported portable kit.')}>EXPORT KIT</button>
       <button disabled={busy || snapshot.kitArea !== 'user' || !snapshot.kitId}
         onClick={() => void run(saveCurrentKit, 'Saved current My Kit.')}>SAVE KIT</button>
       <label>NAME <input aria-label="Kit name" value={name} maxLength={64}

@@ -1,4 +1,5 @@
 #include "../../apps/plugin/PluginProcessor.h"
+#include "../../packages/kits/PortableKit.h"
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -507,6 +508,17 @@ int main()
         || ! library.saveExisting (state, personalId, kitError))
     {
         std::cerr << "My Kits storage failed: " << kitError << "\n";
+        return 1;
+    }
+    const auto personalPath = myKits.getChildFile (personalId + ".hrkit");
+    const auto loadedRevision = library.revision (hyperreal::KitLibrary::Area::user, personalId);
+    if (loadedRevision.isEmpty()
+        || ! hyperreal::PortableKit::save (state, personalPath, "Changed Elsewhere", kitError)
+        || library.saveExisting (state, personalId, kitError, loadedRevision)
+        || ! kitError.containsIgnoreCase ("changed in another instance")
+        || hyperreal::PortableKit::inspectName (personalPath) != "Changed Elsewhere")
+    {
+        std::cerr << "Concurrent My Kit overwrite was not guarded: " << kitError << "\n";
         return 1;
     }
     if (! original.savePortableKit (factoryKits.getChildFile ("FactoryDemo.hrkit"),

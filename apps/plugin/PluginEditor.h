@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_gui_extra/juce_gui_extra.h>
+#include <future>
 #include "PluginProcessor.h"
 
 class HyperrealAudioProcessorEditor final : public juce::AudioProcessorEditor,
@@ -35,6 +36,7 @@ private:
     HyperrealAudioProcessor& processor;
     std::unique_ptr<juce::FileChooser> chooser;
     bool chooserOpen = false;
+    std::future<void> kitTask;
     int nextDropToken = 1;
     std::unique_ptr<DropTransfer> dropTransfer;
     juce::WebBrowserComponent browser;

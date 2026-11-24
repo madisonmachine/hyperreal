@@ -93,6 +93,94 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                        complete (arguments.size() == 1 ? processor.deleteLibraryKit (arguments[0])
                                                        : juce::var());
                    })
+                   .withNativeFunction ("importExternalKit", [this] (const auto&, auto complete)
+                   {
+                       if (chooserOpen)
+                       {
+                           complete (juce::var());
+                           return;
+                       }
+                       chooserOpen = true;
+                       chooser = std::make_unique<juce::FileChooser> (
+                           "Import a portable kit", juce::File {}, "*.hrkit");
+                       auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+                       chooser->launchAsync (juce::FileBrowserComponent::openMode
+                                                | juce::FileBrowserComponent::canSelectFiles,
+                           [safeEditor, complete] (const juce::FileChooser& finished)
+                           {
+                               if (auto* editor = safeEditor.getComponent())
+                               {
+                                   const auto selected = finished.getResult();
+                                   if (! selected.existsAsFile())
+                                   {
+                                       editor->chooserOpen = false;
+                                       complete (juce::var());
+                                       return;
+                                   }
+                                   auto* processor = &editor->processor;
+                                   editor->kitTask = std::async (std::launch::async,
+                                       [safeEditor, processor, selected, complete]
+                                       {
+                                           const auto result = processor->importExternalKit (selected);
+                                           juce::MessageManager::callAsync (
+                                               [safeEditor, result, complete]
+                                               {
+                                                   if (auto* current = safeEditor.getComponent())
+                                                   {
+                                                       current->chooserOpen = false;
+                                                       complete (result);
+                                                   }
+                                               });
+                                       });
+                               }
+                           });
+                   })
+                   .withNativeFunction ("exportLibraryKit", [this] (const auto& arguments, auto complete)
+                   {
+                       if (chooserOpen || arguments.size() != 1 || ! arguments[0].isObject())
+                       {
+                           complete (juce::var());
+                           return;
+                       }
+                       const auto command = arguments[0];
+                       chooserOpen = true;
+                       chooser = std::make_unique<juce::FileChooser> (
+                           "Export a portable kit", juce::File {}, "*.hrkit");
+                       auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+                       chooser->launchAsync (juce::FileBrowserComponent::saveMode
+                                                | juce::FileBrowserComponent::canSelectFiles
+                                                | juce::FileBrowserComponent::warnAboutOverwriting,
+                           [safeEditor, complete, command] (const juce::FileChooser& finished)
+                           {
+                               if (auto* editor = safeEditor.getComponent())
+                               {
+                                   auto selected = finished.getResult();
+                                   if (selected == juce::File {})
+                                   {
+                                       editor->chooserOpen = false;
+                                       complete (juce::var());
+                                       return;
+                                   }
+                                   if (! selected.hasFileExtension (".hrkit"))
+                                       selected = selected.withFileExtension (".hrkit");
+                                   auto* processor = &editor->processor;
+                                   editor->kitTask = std::async (std::launch::async,
+                                       [safeEditor, processor, command, selected, complete]
+                                       {
+                                           const auto result = processor->exportLibraryKit (command, selected);
+                                           juce::MessageManager::callAsync (
+                                               [safeEditor, result, complete]
+                                               {
+                                                   if (auto* current = safeEditor.getComponent())
+                                                   {
+                                                       current->chooserOpen = false;
+                                                       complete (result);
+                                                   }
+                                               });
+                                       });
+                               }
+                           });
+                   })
                    .withNativeFunction ("setMixerMetering", [this] (const auto& arguments, auto complete)
                    {
                        const auto valid = arguments.size() == 1 && arguments[0].isObject()
@@ -258,6 +346,8 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
 
 HyperrealAudioProcessorEditor::~HyperrealAudioProcessorEditor()
 {
+    if (kitTask.valid())
+        kitTask.wait();
     processor.setEditorMetering (false);
 }
 

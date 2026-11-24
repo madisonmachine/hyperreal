@@ -125,6 +125,7 @@ void HyperrealAudioProcessor::markHostStateRestored()
         currentKitId.clear();
         currentKitName.clear();
         currentKitArea.clear();
+        currentKitRevision.clear();
     }
     cleanKitSignature.store (kitSignature(), std::memory_order_relaxed);
 }
@@ -846,6 +847,34 @@ juce::var HyperrealAudioProcessor::listKitLibrary() const
     return juce::var (entries);
 }
 
+juce::var HyperrealAudioProcessor::importExternalKit (const juce::File& source)
+{
+    juce::String id, error;
+    if (! kitLibrary.importFile (source, parameters, id, error))
+        return kitResponse (false, error);
+    return kitResponse (true, {}, id);
+}
+
+juce::var HyperrealAudioProcessor::exportLibraryKit (
+    const juce::var& command, const juce::File& destination)
+{
+    if (! command.isObject()
+        || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 13
+        || ! command.getProperty ("id", {}).isString()
+        || ! command.getProperty ("area", {}).isString())
+        return kitResponse (false, "Invalid Export Kit request.");
+    const auto areaName = command.getProperty ("area", {}).toString();
+    if (areaName != "factory" && areaName != "user")
+        return kitResponse (false, "Invalid kit library area.");
+    const auto area = areaName == "factory" ? hyperreal::KitLibrary::Area::factory
+                                            : hyperreal::KitLibrary::Area::user;
+    juce::String error;
+    if (! kitLibrary.exportFile (area, command.getProperty ("id", {}).toString(),
+                                 destination, parameters, error))
+        return kitResponse (false, error);
+    return kitResponse (true);
+}
+
 juce::var HyperrealAudioProcessor::saveKitAs (const juce::var& command)
 {
     if (! command.isObject() || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 13
@@ -863,6 +892,7 @@ juce::var HyperrealAudioProcessor::saveKitAs (const juce::var& command)
         currentKitId = id;
         currentKitName = name;
         currentKitArea = "user";
+        currentKitRevision = kitLibrary.revision (hyperreal::KitLibrary::Area::user, id);
     }
     cleanKitSignature.store (beforeSave, std::memory_order_relaxed);
     return kitResponse (true, {}, id);
@@ -870,19 +900,27 @@ juce::var HyperrealAudioProcessor::saveKitAs (const juce::var& command)
 
 juce::var HyperrealAudioProcessor::saveCurrentKit()
 {
-    juce::String id;
+    juce::String id, expectedRevision;
     {
         std::lock_guard lock (kitMetadataMutex);
         if (currentKitArea != "user")
             return kitResponse (false, "Choose Save As to create a My Kit.");
         id = currentKitId;
+        expectedRevision = currentKitRevision;
     }
     juce::MemoryBlock state;
     const auto beforeSave = kitSignature();
     getStateInformation (state);
     juce::String error;
-    if (! kitLibrary.saveExisting (state, id, error))
-        return kitResponse (false, error);
+    if (expectedRevision.isEmpty()
+        || ! kitLibrary.saveExisting (state, id, error, expectedRevision))
+        return kitResponse (false, expectedRevision.isEmpty()
+            ? "The active My Kit revision is unknown. Use Save As." : error);
+    {
+        std::lock_guard lock (kitMetadataMutex);
+        if (currentKitArea == "user" && currentKitId == id)
+            currentKitRevision = kitLibrary.revision (hyperreal::KitLibrary::Area::user, id);
+    }
     cleanKitSignature.store (beforeSave, std::memory_order_relaxed);
     return kitResponse (true, {}, id);
 }
@@ -912,13 +950,19 @@ juce::var HyperrealAudioProcessor::loadLibraryKit (const juce::var& command)
         return kitResponse (false, "The selected kit is missing.");
     auto loaded = kitLibrary.load (area, id, parameters);
     if (! loaded.succeeded())
-        return kitResponse (false, loaded.error);
+    {
+        auto response = kitResponse (false, loaded.error);
+        response.getDynamicObject()->setProperty ("missingPath", loaded.missingPath);
+        response.getDynamicObject()->setProperty ("expectedContentId", loaded.expectedContentId);
+        return response;
+    }
     setStateInformation (loaded.hostState.getData(), static_cast<int> (loaded.hostState.getSize()));
     {
         std::lock_guard lock (kitMetadataMutex);
         currentKitId = id;
         currentKitName = found->name;
         currentKitArea = areaName;
+        currentKitRevision = kitLibrary.revision (area, id);
     }
     cleanKitSignature.store (kitSignature(), std::memory_order_relaxed);
     return kitResponse (true, {}, id);
@@ -938,7 +982,10 @@ juce::var HyperrealAudioProcessor::renameLibraryKit (const juce::var& command)
     {
         std::lock_guard lock (kitMetadataMutex);
         if (currentKitArea == "user" && currentKitId == id)
+        {
             currentKitName = name;
+            currentKitRevision = kitLibrary.revision (hyperreal::KitLibrary::Area::user, id);
+        }
     }
     return kitResponse (true, {}, id);
 }
@@ -961,6 +1008,7 @@ juce::var HyperrealAudioProcessor::deleteLibraryKit (const juce::var& command)
             currentKitId.clear();
             currentKitName.clear();
             currentKitArea.clear();
+            currentKitRevision.clear();
             cleanKitSignature.store (0, std::memory_order_relaxed);
         }
     }

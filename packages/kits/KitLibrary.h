@@ -25,7 +25,14 @@ public:
     bool saveNew (const juce::MemoryBlock& state, const juce::String& name,
                   juce::String& newId, juce::String& error) const;
     bool saveExisting (const juce::MemoryBlock& state, const juce::String& id,
-                       juce::String& error) const;
+                       juce::String& error, const juce::String& expectedRevision = {}) const;
+    juce::String revision (Area area, const juce::String& id) const;
+    bool importFile (const juce::File& source,
+                     juce::AudioProcessorValueTreeState& parameters,
+                     juce::String& newId, juce::String& error) const;
+    bool exportFile (Area area, const juce::String& id, const juce::File& destination,
+                     juce::AudioProcessorValueTreeState& parameters,
+                     juce::String& error) const;
     PortableKit::LoadResult load (Area area, const juce::String& id,
                                   juce::AudioProcessorValueTreeState& parameters) const;
     bool rename (const juce::String& id, const juce::String& name,
