@@ -354,3 +354,7 @@ body{min-width:0}
 .kits-dialog-header button:hover{background:linear-gradient(145deg,#ffc6a5,#f27b59 29%,#e14424 63%,#b71c10)}
 .kits-dialog-header button:active{background:linear-gradient(145deg,#a91e16,#d34124 50%,#e16a46);box-shadow:inset 1px 1px 3px #782015,0 0 0 1px #1d4cab}
 .kits-dialog-header button:focus-visible{outline:1px dotted #fff;outline-offset:-4px}
+
+/* One continuous metal photograph covers the chassis; excess area is cropped. */
+.chassis{background-color:#323438;background-image:linear-gradient(180deg,rgba(10,12,15,.42),rgba(10,12,15,.54)),url('./assets/metal-panel.png');background-size:cover,cover;background-position:center,center;background-repeat:no-repeat,no-repeat;background-blend-mode:normal,normal}
+.is-lightweight.chassis{background:#36383b}

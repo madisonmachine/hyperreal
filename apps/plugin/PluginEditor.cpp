@@ -660,6 +660,10 @@ HyperrealAudioProcessorEditor::getResource (const juce::String& path)
         return juce::WebBrowserComponent::Resource {
             copyResource (BinaryData::style_css, BinaryData::style_cssSize), "text/css" };
 
+    if (path == "/assets/metal-panel.png")
+        return juce::WebBrowserComponent::Resource {
+            copyResource (BinaryData::metalpanel_png, BinaryData::metalpanel_pngSize), "image/png" };
+
     if (path == "/assets/Honk.ttf")
         return juce::WebBrowserComponent::Resource {
             copyResource (BinaryData::Honk_ttf, BinaryData::Honk_ttfSize), "font/ttf" };

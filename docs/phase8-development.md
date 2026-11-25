@@ -142,6 +142,12 @@ Replaced the H badge shared by the three XP-style title bars with original 16-pi
 
 The UI and Release VST3 built. All 30 headless layout cases passed; Help, Mixer and Kits screenshots were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 10F03F55740A9CDA5FBFB2F09A25597E42D4A638F2ECFD58548C4C976D4CC33E). The prior bundle is backed up at build/host-backup/pre-phase8-window-icons-2026-11-25_03-41-50.vst3.
 
+## Twenty-first slice: supplied metal photograph as chassis background
+
+Converted the supplied 5000 × 5000 `bg.jpg` to a 3072 × 3072 PNG for the UI asset bundle, preserving enough resolution for the largest editor size at high display scaling. The original JPEG is retained under `build/source-assets/bg-original.jpg`. The PNG now covers the chassis as one centered image, with a dark overlay to keep controls legible. CSS `cover` crops excess image at different editor aspect ratios; repetition is disabled and the image is not distorted. The earlier procedural grain still textures the rubber pads. Lightweight View retains its flat background.
+
+The plugin resource provider now embeds and serves the PNG as well as the existing CSS and fonts. The UI and Release VST3 built. All 30 headless layout cases passed, and screenshots of the standard and compact sizes were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 F828F55C3EC8E33F709379320BF7D733E735C32DC0034A77BB20C3B0DE7D82B3). The previous bundle is backed up at build/host-backup/pre-phase8-metal-photo-2026-11-25_03-57-45.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
