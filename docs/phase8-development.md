@@ -124,6 +124,12 @@ The earlier colour fringe was too faint at the plugin's normal size. The cool an
 
 The UI and Release VST3 built. All 30 headless layout cases passed, and a normal-size screenshot was inspected to confirm the colour separation is visible. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 C7B89447476B05F302C0C3C8EB051393C1248A32E4BD9C8F57686205989C9ADB). The previous bundle is backed up at build/host-backup/pre-phase8-lcd-chroma-2026-11-25_03-11-48.vst3.
 
+## Eighteenth slice: rubber pads and rough-metal chassis
+
+The sixteen pads now use dark, subtly grained rubber faces with a soft top sheen, rounded edges, darker lower bevel and a deeper cast shadow. Empty, loading and error pads retain their distinct tint and readable text. Selection and activity outlines remain, and clicking still moves the pad down while compressing its shadow. The outer chassis now uses a fine procedural grain, faint directional machining marks and a more varied metal gradient. Lightweight View keeps flat, untextured surfaces.
+
+The UI and Release VST3 built. All 30 headless layout cases passed; the standard and compact screenshots were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 C2F18518499976B019FC22EC4A32A84F28BAD43B6F1322625578F37AFF80CE09). The prior bundle is backed up at build/host-backup/pre-phase8-materials-2026-11-25_03-23-05.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

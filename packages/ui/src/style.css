@@ -325,3 +325,18 @@ body{min-width:0}
 @media(prefers-reduced-motion:reduce){.lcd-text,.lcd-text::after{animation:none!important}}
 .is-lightweight .lcd-text{animation:none;text-shadow:none}
 .is-lightweight .lcd-text::before,.is-lightweight .lcd-text::after{display:none}
+
+/* Cast-metal chassis and lightly grained rubber pads. */
+.chassis{background-color:#33363a;background-image:radial-gradient(ellipse at 20% 0%,rgba(210,215,216,.12),transparent 46%),url('./assets/material-grain.svg'),repeating-linear-gradient(102deg,rgba(215,221,219,.022) 0 1px,transparent 1px 4px),linear-gradient(145deg,#4b4f53,#33363a 38%,#282a2e 76%,#414448);background-size:auto,128px 128px,auto,auto;background-blend-mode:normal,soft-light,normal,normal;border-color:#6b6e71;box-shadow:inset 0 0 0 2px #202225,inset 0 0 28px rgba(6,8,9,.35)}
+.pad{--pad-top:#35383a;--pad-mid:#232527;--pad-bottom:#131517;border:2px solid #0c0e10;border-radius:10px;transition:transform .08s ease,box-shadow .08s ease}
+.pad.empty{--pad-top:#303234;--pad-mid:#202224;--pad-bottom:#111315;border-color:#444849}
+.pad.loading{--pad-top:#413c32;--pad-mid:#2b2924;--pad-bottom:#191815}
+.pad.error{--pad-top:#403231;--pad-mid:#2b2222;--pad-bottom:#191414}
+.pad,.pad.empty,.pad.loading,.pad.error{background-image:url('./assets/material-grain.svg'),radial-gradient(ellipse at 25% 0%,rgba(179,187,185,.13),transparent 67%),linear-gradient(155deg,var(--pad-top) 0%,var(--pad-mid) 52%,var(--pad-bottom) 100%);background-size:96px 96px,auto,auto;background-blend-mode:soft-light,normal,normal;box-shadow:inset 0 1px 1px rgba(185,192,190,.23),inset 0 -3px 4px #0b0d0e,0 4px 0 #0b0c0e,0 6px 5px rgba(8,9,11,.55)}
+.pad.selected{box-shadow:inset 0 1px 1px rgba(185,192,190,.23),inset 0 -3px 4px #0b0d0e,0 4px 0 #0b0c0e,0 6px 5px rgba(8,9,11,.55),0 0 0 2px #9d653a}
+.pad.midi-trigger{box-shadow:inset 0 1px 1px rgba(185,192,190,.23),inset 0 -3px 4px #0b0d0e,0 4px 0 #0b0c0e,0 6px 5px rgba(8,9,11,.55)}
+.pad.selected.midi-trigger{box-shadow:inset 0 1px 1px rgba(185,192,190,.23),inset 0 -3px 4px #0b0d0e,0 4px 0 #0b0c0e,0 6px 5px rgba(8,9,11,.55),0 0 0 2px #9d653a}
+.pad.audition-trigger{box-shadow:inset 0 1px 1px rgba(185,192,190,.23),inset 0 -3px 4px #0b0d0e,0 4px 0 #0b0c0e,0 6px 5px rgba(8,9,11,.55),0 0 0 3px #b87537}
+.pad:not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 3px 6px rgba(0,0,0,.8),inset 0 -1px 1px #343638,0 1px 0 #0b0c0e}
+.is-lightweight.chassis{background:#36383b;box-shadow:none}
+.is-lightweight .pad,.is-lightweight .pad.empty,.is-lightweight .pad.loading,.is-lightweight .pad.error{background-image:none;box-shadow:none}
