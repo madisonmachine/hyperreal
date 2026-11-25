@@ -466,7 +466,10 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
 {
     addAndMakeVisible (browser);
     setResizable (true, true);
-    setResizeLimits (640, 700, 1440, 1600);
+    // Keep the host editor proportional so its controls and footer remain in view.
+    setResizeLimits (640, 702, 1440, 1580);
+    if (auto* editorConstrainer = getConstrainer())
+        editorConstrainer->setFixedAspectRatio (820.0 / 900.0);
     setSize (820, 900);
     browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
 }

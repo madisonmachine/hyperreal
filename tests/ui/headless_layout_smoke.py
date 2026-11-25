@@ -120,6 +120,7 @@ window.addEventListener('load', () => setTimeout(() => {
       };
       const output = {
         viewport: { width: window.innerWidth, height: window.innerHeight },
+        documentHeight: document.documentElement.scrollHeight,
         padCount: document.querySelectorAll('[data-pad-index]').length,
         lastPad: box('[data-pad-index="15"]'), footer: box('footer'),
         panel: box('.display-tab-panel'), editorContent: box('.display-tab-panel > *'),
@@ -234,11 +235,20 @@ def main() -> None:
             (640, 700, "help-filter"),
             (820, 900, "waveform"), (820, 900, "loaded-waveform"),
             (820, 900, "mixer"), (820, 900, "help"),
+            (640, 702, "waveform"), (640, 702, "loaded-waveform"),
+            (640, 702, "filter"), (640, 702, "mixer"),
+            (676, 742, "waveform"), (676, 742, "loaded-waveform"),
+            (676, 742, "filter"),
+            (766, 841, "waveform"), (766, 841, "loaded-waveform"),
+            (812, 891, "waveform"), (812, 891, "loaded-waveform"),
+            (1440, 1580, "waveform"),
         ):
             result = inspect(server.server_port, width + frame_width,
                              height + frame_height, mode)
             viewport = result["viewport"]
             assert viewport == {"width": width, "height": height}, (mode, viewport)
+            if (width, height) in ((640, 702), (676, 742), (766, 841), (812, 891), (820, 900), (1440, 1580)):
+                assert result["documentHeight"] <= height + 1, (mode, "page scroll", result)
             assert result["padCount"] == 16, (mode, "pad count", result)
             assert len({(box["top"], box["bottom"]) for box in result["tabPositions"]}) == 1, result
             assert result["masterMarks"] == ["0", "-6", "-12", "-24", "-36", "-48", "-60"], result

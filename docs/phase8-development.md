@@ -94,6 +94,14 @@ Removed the redundant PAD MIXER caption below the Mixer dialog title; horizontal
 
 The production UI and Release VST3 built. Eighteen headless Edge cases checked equal panel height, fit of the tallest default-size editors, visible pads/footer, and Mixer dialog navigation. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The installed per-user Cubase VST3 matches Release file for file; binary SHA-256 is 8403AB22EED8DE52CCEB651A68DACD4CAAD1868C785FD80F683C3079A807D296. The prior bundle is backed up under build/host-backup/pre-phase8-shorter-tabs-2026-11-24_23-33-24.vst3. Cubase interaction and performance measurements remain pending.
 
+## Thirteenth slice: proportional editor resize without page scrolling
+
+The JUCE editor now applies a fixed 820:900 width-to-height aspect ratio to its host resize constrainer. Its proportional limits are 640 × 702 through 1440 × 1580, with the existing 820 × 900 opening size. A width or height drag therefore changes both dimensions together when the host uses the editor's constrainer.
+
+The earlier compact-layout switch at 740 px height caused a vertical page overflow at an intermediate proportional size. Compact spacing now applies through 890 px; the standard layout takes over near the default size. Thirty headless Edge cases checked the page height, pad grid and footer at the minimum, intermediate sizes around the breakpoint, the default and maximum sizes. None of the tested proportional sizes requires page-level vertical scrolling. Individual editing panels, Mixer and Help retain their intentional internal scrolling where content exceeds their panel height.
+
+The production UI and Release VST3 built. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The per-user Cubase VST3 matches Release file for file; binary SHA-256 is 667C74135756DDDF3AF567CC825358D383A2D8F756D676B59367332BA2C9D5F5. The prior bundle is backed up under build/host-backup/pre-phase8-aspect-2026-11-25_00-06-57.vst3. Cubase drag-resize behavior and performance measurements remain pending host checks.
+
 ## Remaining Phase 8 work
 
-Confirm responsive layout, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
+Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
