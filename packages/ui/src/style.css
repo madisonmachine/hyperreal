@@ -312,10 +312,10 @@ body{min-width:0}
 
 /* Soft duplicate, restrained colour fringe and occasional subpixel registration slip. */
 .lcd-text{position:relative;display:inline-block;max-width:100%;white-space:nowrap;vertical-align:baseline;animation:lcd-flicker 6.2s steps(1,end) infinite,lcd-drift 8.3s steps(1,end) infinite}
-.lcd-text::before{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:nowrap;color:var(--lcd-fringe);opacity:.2;transform:translate(-.55px,.15px);filter:blur(.35px);text-shadow:none}
+.lcd-text::before{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:nowrap;color:var(--lcd-fringe);opacity:.68;transform:translate(-1.25px,.15px);filter:blur(.15px);text-shadow:none}
 .lcd-text::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:nowrap;filter:blur(1.1px);opacity:.22;animation:lcd-halo 5.1s steps(1,end) infinite}
-.display .lcd-text{--lcd-fringe:#89bcc0;text-shadow:0 0 2px #f8b968,0 0 8px #a9652e}
-.pad-settings .lcd-text{--lcd-fringe:#d98b7d;text-shadow:0 0 2px #b5df8e,0 0 7px #56793e}
+.display .lcd-text{--lcd-fringe:#69cdd5;text-shadow:1.3px 0 rgba(255,79,105,.78),0 0 2px #f8b968,0 0 8px #a9652e}
+.pad-settings .lcd-text{--lcd-fringe:#f1938a;text-shadow:1.2px 0 rgba(71,194,224,.78),0 0 2px #b5df8e,0 0 7px #56793e}
 .display-row>span:last-child .lcd-text,.pad-settings>span .lcd-text{animation-delay:-3.2s}
 .display h1 .lcd-text{display:block;overflow:hidden;text-overflow:ellipsis}
 .pad-settings .lcd-text{margin-left:0;align-self:auto;color:inherit}

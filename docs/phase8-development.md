@@ -118,6 +118,12 @@ The LCD readouts now make brief subpixel position shifts and return to their ori
 
 The UI and Release VST3 built. All 30 headless layout cases passed, and the default layout screenshot was inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS for Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 83914FE0A7E18D04FC8B35A4CFCE457D5F387650D2AA4A77587BC510D09DF91E). The previous bundle is backed up at build/host-backup/pre-phase8-lcd-drift-2026-11-25_02-55-05.vst3.
 
+## Seventeenth slice: visible LCD colour separation
+
+The earlier colour fringe was too faint at the plugin's normal size. The cool and warm text edges now sit about one pixel apart with stronger opacity, making chromatic separation visible on the amber pad display and green playback settings while keeping the main letters readable. The subpixel drift, flicker, reduced-motion and Lightweight View behavior remain in place.
+
+The UI and Release VST3 built. All 30 headless layout cases passed, and a normal-size screenshot was inspected to confirm the colour separation is visible. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 C7B89447476B05F302C0C3C8EB051393C1248A32E4BD9C8F57686205989C9ADB). The previous bundle is backed up at build/host-backup/pre-phase8-lcd-chroma-2026-11-25_03-11-48.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
