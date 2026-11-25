@@ -108,6 +108,10 @@ The selected pad/MIDI readout, sample name, loading status, and playback-setting
 
 The production UI and Release VST3 built. All 30 headless layout cases passed, including the minimum proportional editor size, and the default layout screenshot was inspected. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The per-user Cubase VST3 matches Release file for file; binary SHA-256 is A1369F5E35CADD5C9CAD54B94EFFE1113BEB23AA7C867DC3CD9B250B8C55CA8B. The prior bundle is backed up under build/host-backup/pre-phase8-lcd-2026-11-25_01-10-26.vst3. The exact flicker character remains to be judged in Cubase.
 
+## Fifteenth slice: livelier LCD flicker
+
+The LCD text and halo now cycle about 30% faster, with slightly longer and deeper brightness changes. The crisp base lettering remains readable. Reduced-motion and Lightweight View behavior is unchanged. The UI and Release VST3 built; all 30 headless layout cases and both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 5940B2BD571ABAF0E6E130E2BE1548057D08914E59C33BA82DEFE6B122047139). The earlier bundle is backed up at build/host-backup/pre-phase8-lcd-more-2026-11-25_01-53-40.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
