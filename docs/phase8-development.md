@@ -136,6 +136,12 @@ The Help, Mixer and Kits overlays share a reconstructed Windows XP Luna blue tit
 
 The UI and Release VST3 built. All 30 headless layout cases passed; screenshots of all three overlays at standard or compact editor sizes were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 6BAF4F29199BBE7BC132BF5EE54DDFE7CB2DC00C0724031E78686319AC770112). The previous bundle is backed up at build/host-backup/pre-phase8-xp-dialogs-2026-11-25_03-33-07.vst3.
 
+## Twentieth slice: distinct retro dialog icons
+
+Replaced the H badge shared by the three XP-style title bars with original 16-pixel vector icons: a question-mark page for Help, three staggered faders for Mixer and a four-pad grid for Kits. Their glossy colours and compact outlines draw on early-2000s desktop icon styling, including the [Crystal Project](https://github.com/niko-yanev/crystal-project) reference; no third-party icon asset was copied. The icons remain legible in the standard and compact dialog screenshots.
+
+The UI and Release VST3 built. All 30 headless layout cases passed; Help, Mixer and Kits screenshots were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 10F03F55740A9CDA5FBFB2F09A25597E42D4A638F2ECFD58548C4C976D4CC33E). The prior bundle is backed up at build/host-backup/pre-phase8-window-icons-2026-11-25_03-41-50.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
