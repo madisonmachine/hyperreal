@@ -102,6 +102,12 @@ The earlier compact-layout switch at 740 px height caused a vertical page overfl
 
 The production UI and Release VST3 built. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The per-user Cubase VST3 matches Release file for file; binary SHA-256 is 667C74135756DDDF3AF567CC825358D383A2D8F756D676B59367332BA2C9D5F5. The prior bundle is backed up under build/host-backup/pre-phase8-aspect-2026-11-25_00-06-57.vst3. Cubase drag-resize behavior and performance measurements remain pending host checks.
 
+## Fourteenth slice: LCD text halo and flicker
+
+The selected pad/MIDI readout, sample name, loading status, and playback-setting labels and summaries now have an LCD-style halo. The actual text stays sharp while a softly blurred copy and short, infrequent brightness dips create the older display effect. Dynamic pad level and output text receive the same treatment as static labels. Reduced-motion mode stops the flicker; Lightweight View removes the glow and flicker.
+
+The production UI and Release VST3 built. All 30 headless layout cases passed, including the minimum proportional editor size, and the default layout screenshot was inspected. Both native CTest suites passed. Synchronous pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The per-user Cubase VST3 matches Release file for file; binary SHA-256 is A1369F5E35CADD5C9CAD54B94EFFE1113BEB23AA7C867DC3CD9B250B8C55CA8B. The prior bundle is backed up under build/host-backup/pre-phase8-lcd-2026-11-25_01-10-26.vst3. The exact flicker character remains to be judged in Cubase.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

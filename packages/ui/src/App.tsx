@@ -11,6 +11,7 @@ import HelpEditor from './HelpEditor'
 import { faderToGain, formatGainDb, gainToFader } from './GainScale'
 import WheelRange from './WheelRange'
 import MasterMeter from './MasterMeter'
+import LcdText from './LcdText'
 
 const sameSnapshot = (left: Snapshot, right: Snapshot) => {
   if (Object.keys(left).length !== Object.keys(right).length
@@ -187,8 +188,8 @@ export default function App() {
       className="kits-open" aria-haspopup="dialog" aria-expanded={kitsOpen}
       onClick={() => { setContext(null); setMixerOpen(false); setHelpOpen(false); setKitsOpen(true) }}>KITS</button></div></header>
     <section className="display">
-      <div className="display-row"><span>PAD {selectedLabel} / MIDI {selected + 36}</span><span>{snapshot.status.toUpperCase()}</span></div>
-      <h1 title={snapshot.sampleName || undefined}>{snapshot.sampleName || 'NO SAMPLE LOADED'}</h1>
+      <div className="display-row"><span><LcdText text={`PAD ${selectedLabel} / MIDI ${selected + 36}`} /></span><span><LcdText text={snapshot.status.toUpperCase()} /></span></div>
+      <h1 title={snapshot.sampleName || undefined}><LcdText text={snapshot.sampleName || 'NO SAMPLE LOADED'} /></h1>
       {(snapshot.status === 'error' || snapshot.status === 'loading') && snapshot.message &&
         <p className="display-notice" role="status">{snapshot.message}</p>}
       {snapshot.status === 'loading' && <button className="cancel-load" onClick={() => void cancelLoad(selected)}>CANCEL LOAD</button>}
@@ -216,12 +217,12 @@ export default function App() {
       </div>
     </section>
     <section className="pad-settings" aria-label={'Pad '+selectedLabel+' playback settings'}>
-      <label>MODE <select value={snapshot.padMode} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, padMode:value })); void setPadMode(selected, value) }}><option value={0}>ONE-SHOT</option><option value={1}>GATE</option></select></label>
-      <label>CHOKE GROUP <select value={snapshot.chokeGroup} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, chokeGroup:value })); void setChokeGroup(selected, value) }}>{[0,1,2,3,4].map(group => <option key={group} value={group}>{group === 0 ? 'OFF' : group}</option>)}</select></label>
-      <label>VOICES <select value={snapshot.voiceLimit} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, voiceLimit:value })); void setVoiceLimit(selected, value) }}>{[1,2,3,4].map(count => <option key={count} value={count}>{count}</option>)}</select></label>
-      <label>VELOCITY <select value={snapshot.velocityCurve} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, velocityCurve:value })); void setVelocityCurve(selected, value) }}><option value={0}>SOFT</option><option value={1}>LINEAR</option><option value={2}>HARD</option></select></label>
-      <span>PAD LEVEL {Math.round(snapshot.padLevel * 100)}%</span>
-      <span>OUTPUT {snapshot.padOutput === 0 ? 'MAIN' : `PAD ${String(snapshot.padOutput).padStart(2, '0')}`}{!snapshot.pads[selected]?.outputActive && ' (INACTIVE → MAIN)'}</span>
+      <label><LcdText text="MODE" /><select value={snapshot.padMode} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, padMode:value })); void setPadMode(selected, value) }}><option value={0}>ONE-SHOT</option><option value={1}>GATE</option></select></label>
+      <label><LcdText text="CHOKE GROUP" /><select value={snapshot.chokeGroup} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, chokeGroup:value })); void setChokeGroup(selected, value) }}>{[0,1,2,3,4].map(group => <option key={group} value={group}>{group === 0 ? 'OFF' : group}</option>)}</select></label>
+      <label><LcdText text="VOICES" /><select value={snapshot.voiceLimit} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, voiceLimit:value })); void setVoiceLimit(selected, value) }}>{[1,2,3,4].map(count => <option key={count} value={count}>{count}</option>)}</select></label>
+      <label><LcdText text="VELOCITY" /><select value={snapshot.velocityCurve} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, velocityCurve:value })); void setVelocityCurve(selected, value) }}><option value={0}>SOFT</option><option value={1}>LINEAR</option><option value={2}>HARD</option></select></label>
+      <span><LcdText text={`PAD LEVEL ${Math.round(snapshot.padLevel * 100)}%`} /></span>
+      <span><LcdText text={`OUTPUT ${snapshot.padOutput === 0 ? 'MAIN' : `PAD ${String(snapshot.padOutput).padStart(2, '0')}`}${!snapshot.pads[selected]?.outputActive ? ' (INACTIVE → MAIN)' : ''}`} /></span>
     </section>
     {operationError && <p className="operation-error" role="alert">{operationError}</p>}
     <div className="performance-surface"><section className="pads" aria-label="Sixteen drum pads. Use arrow keys to move between pads, Enter to select or audition, and Shift F10 for options.">{snapshot.pads.map((pad) =>
