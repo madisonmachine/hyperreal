@@ -112,6 +112,12 @@ The production UI and Release VST3 built. All 30 headless layout cases passed, i
 
 The LCD text and halo now cycle about 30% faster, with slightly longer and deeper brightness changes. The crisp base lettering remains readable. Reduced-motion and Lightweight View behavior is unchanged. The UI and Release VST3 built; all 30 headless layout cases and both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on the Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 5940B2BD571ABAF0E6E130E2BE1548057D08914E59C33BA82DEFE6B122047139). The earlier bundle is backed up at build/host-backup/pre-phase8-lcd-more-2026-11-25_01-53-40.vst3.
 
+## Sixteenth slice: LCD registration drift and colour fringe
+
+The LCD readouts now make brief subpixel position shifts and return to their original alignment, suggesting worn display registration. A faint coloured duplicate adds a slight cyan fringe to the amber readout and a warm fringe to the green playback-setting text. The crisp text remains in place most of the time. Reduced-motion mode disables the shifts; Lightweight View removes both the movement and the fringe.
+
+The UI and Release VST3 built. All 30 headless layout cases passed, and the default layout screenshot was inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS for Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 83914FE0A7E18D04FC8B35A4CFCE457D5F387650D2AA4A77587BC510D09DF91E). The previous bundle is backed up at build/host-backup/pre-phase8-lcd-drift-2026-11-25_02-55-05.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

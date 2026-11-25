@@ -310,16 +310,18 @@ body{min-width:0}
 @media(max-width:700px){.performance-surface{grid-template-columns:minmax(0,1fr) 82px}.master-fader-track{height:186px}.master-fader-track input[type=range]{height:100%}.gain-scale{width:25px;font-size:7px}}
 @media(max-height:890px){.master-fader-track{height:154px}.master-fader-track input[type=range]{height:100%}}
 
-/* The soft duplicate supplies the LCD halo while the actual letters stay legible. */
-.lcd-text{position:relative;display:inline-block;max-width:100%;white-space:nowrap;vertical-align:baseline;animation:lcd-flicker 6.2s steps(1,end) infinite}
+/* Soft duplicate, restrained colour fringe and occasional subpixel registration slip. */
+.lcd-text{position:relative;display:inline-block;max-width:100%;white-space:nowrap;vertical-align:baseline;animation:lcd-flicker 6.2s steps(1,end) infinite,lcd-drift 8.3s steps(1,end) infinite}
+.lcd-text::before{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:nowrap;color:var(--lcd-fringe);opacity:.2;transform:translate(-.55px,.15px);filter:blur(.35px);text-shadow:none}
 .lcd-text::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;white-space:nowrap;filter:blur(1.1px);opacity:.22;animation:lcd-halo 5.1s steps(1,end) infinite}
-.display .lcd-text{text-shadow:0 0 2px #f8b968,0 0 8px #a9652e}
-.pad-settings .lcd-text{text-shadow:0 0 2px #b5df8e,0 0 7px #56793e}
+.display .lcd-text{--lcd-fringe:#89bcc0;text-shadow:0 0 2px #f8b968,0 0 8px #a9652e}
+.pad-settings .lcd-text{--lcd-fringe:#d98b7d;text-shadow:0 0 2px #b5df8e,0 0 7px #56793e}
 .display-row>span:last-child .lcd-text,.pad-settings>span .lcd-text{animation-delay:-3.2s}
 .display h1 .lcd-text{display:block;overflow:hidden;text-overflow:ellipsis}
 .pad-settings .lcd-text{margin-left:0;align-self:auto;color:inherit}
 @keyframes lcd-flicker{0%,7%,7.6%,37%,37.5%,61%,61.7%,89%,89.6%,100%{opacity:1}7.3%,37.25%,61.35%,89.3%{opacity:.79}}
+@keyframes lcd-drift{0%,24%,24.9%,62%,63%,100%{transform:translate(0,0)}24.2%,24.7%{transform:translate(.45px,-.2px)}62.2%,62.8%{transform:translate(-.5px,.3px)}}
 @keyframes lcd-halo{0%,9%,9.7%,44%,44.6%,76%,76.7%,100%{opacity:.22}9.35%,44.3%,76.35%{opacity:.43}}
 @media(prefers-reduced-motion:reduce){.lcd-text,.lcd-text::after{animation:none!important}}
 .is-lightweight .lcd-text{animation:none;text-shadow:none}
-.is-lightweight .lcd-text::after{display:none}
+.is-lightweight .lcd-text::before,.is-lightweight .lcd-text::after{display:none}
