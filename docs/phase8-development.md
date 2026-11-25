@@ -148,6 +148,12 @@ Converted the supplied 5000 × 5000 `bg.jpg` to a 3072 × 3072 PNG for the UI as
 
 The plugin resource provider now embeds and serves the PNG as well as the existing CSS and fonts. The UI and Release VST3 built. All 30 headless layout cases passed, and screenshots of the standard and compact sizes were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 F828F55C3EC8E33F709379320BF7D733E735C32DC0034A77BB20C3B0DE7D82B3). The previous bundle is backed up at build/host-backup/pre-phase8-metal-photo-2026-11-25_03-57-45.vst3.
 
+## Twenty-second slice: restore procedural metal background
+
+Removed the supplied photographic chassis background at the user's request and restored the earlier fine procedural metal finish. The PNG was removed from the UI asset bundle and JUCE resource provider. The original supplied JPEG remains archived at `build/source-assets/bg-original.jpg`; the previous photo-background VST3 is backed up at `build/host-backup/pre-phase8-metal-revert-2026-11-25_04-03-48.vst3`.
+
+The UI and Release VST3 built. All 30 headless layout cases passed, and the standard-size screenshot was inspected to confirm the earlier finish. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 22FAAC4E8A330DADD2C959A52C1428506A69A0ECC06929695622B3AC21C56D93).
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.
