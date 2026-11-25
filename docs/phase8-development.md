@@ -130,6 +130,12 @@ The sixteen pads now use dark, subtly grained rubber faces with a soft top sheen
 
 The UI and Release VST3 built. All 30 headless layout cases passed; the standard and compact screenshots were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 C2F18518499976B019FC22EC4A32A84F28BAD43B6F1322625578F37AFF80CE09). The prior bundle is backed up at build/host-backup/pre-phase8-materials-2026-11-25_03-23-05.vst3.
 
+## Nineteenth slice: Windows XP-style dialog chrome
+
+The Help, Mixer and Kits overlays share a reconstructed Windows XP Luna blue title bar and frame. Each has a rounded blue upper border, glossy blue gradient, small application icon, white Tahoma title and a red beveled close button with a white cross. Their working content remains dark and unchanged. The title bars use title-case names. Escape, backdrop dismissal, keyboard focus and close-button behavior remain intact.
+
+The UI and Release VST3 built. All 30 headless layout cases passed; screenshots of all three overlays at standard or compact editor sizes were inspected. Both native CTest suites passed. Pluginval strictness 5 with GUI tests skipped reported SUCCESS on Release and installed bundles. The per-user Cubase VST3 matches Release file for file (binary SHA-256 6BAF4F29199BBE7BC132BF5EE54DDFE7CB2DC00C0724031E78686319AC770112). The previous bundle is backed up at build/host-backup/pre-phase8-xp-dialogs-2026-11-25_03-33-07.vst3.
+
 ## Remaining Phase 8 work
 
 Confirm proportional resizing, reset gestures, keyboard use and graphics fallback in Cubase, and measure editor cost at idle and under dense playback with Full View, Lightweight View and reduced motion. Further chassis refinement should be guided by that host inspection. Phase 8 is in progress.

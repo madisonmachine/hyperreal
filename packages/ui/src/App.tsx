@@ -321,7 +321,7 @@ export default function App() {
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
         }}>
-        <div className="kits-dialog-header"><h2 id="kits-title">KITS</h2>
+        <div className="kits-dialog-header"><h2 id="kits-title">Kits</h2>
           <button ref={kitsClose} type="button" aria-label="Close Kits" onClick={closeKits}>X</button></div>
         <KitsEditor snapshot={snapshot} onChanged={() => { void readSnapshot().then(setSnapshot) }} />
       </section>
@@ -337,7 +337,7 @@ export default function App() {
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
         }}>
-        <div className="kits-dialog-header"><h2 id="mixer-title">MIXER</h2>
+        <div className="kits-dialog-header"><h2 id="mixer-title">Mixer</h2>
           <button ref={mixerClose} type="button" aria-label="Close Mixer" onClick={closeMixer}>X</button></div>
         <MixerEditor snapshot={snapshot} onFlag={togglePadFlag}
           onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />
@@ -354,7 +354,7 @@ export default function App() {
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
         }}>
-        <div className="kits-dialog-header"><h2 id="help-title">HELP</h2>
+        <div className="kits-dialog-header"><h2 id="help-title">Help</h2>
           <button ref={helpClose} type="button" aria-label="Close Help" onClick={closeHelp}>X</button></div>
         <HelpEditor />
       </section>
