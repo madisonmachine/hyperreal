@@ -896,15 +896,19 @@ int main()
                                               const char* magic, int version)
     {
         juce::MemoryBlock parameterData;
-        juce::MemoryOutputStream parameterOutput (parameterData, false);
-        tree.writeToStream (parameterOutput);
+        {
+            juce::MemoryOutputStream parameterOutput (parameterData, false);
+            tree.writeToStream (parameterOutput);
+        }
         juce::MemoryBlock previous;
-        juce::MemoryOutputStream output (previous, false);
-        output.write (magic, 4);
-        output.writeInt (version);
-        output.writeInt (static_cast<int> (parameterData.getSize()));
-        output.write (parameterData.getData(), parameterData.getSize());
-        output.write (legacySamples.getData(), legacySamples.getSize());
+        {
+            juce::MemoryOutputStream output (previous, false);
+            output.write (magic, 4);
+            output.writeInt (version);
+            output.writeInt (static_cast<int> (parameterData.getSize()));
+            output.write (parameterData.getData(), parameterData.getSize());
+            output.write (legacySamples.getData(), legacySamples.getSize());
+        }
         return previous;
     };
     auto phase7Parameters = juce::ValueTree::readFromData (parameterBytes.getData(),

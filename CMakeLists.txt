@@ -119,6 +119,28 @@ add_executable(hyperreal_licence_crypto_smoke
 )
 target_compile_definitions(hyperreal_licence_crypto_smoke PRIVATE ED25519_NO_SEED=1)
 add_test(NAME hyperreal_licence_crypto_smoke COMMAND hyperreal_licence_crypto_smoke)
+add_executable(hyperreal_licence_client_smoke
+    tests/licensing/LicenceClientSmoke.cpp
+    packages/licensing/LicenceClient.cpp
+    third_party/ed25519/src/fe.c
+    third_party/ed25519/src/ge.c
+    third_party/ed25519/src/sc.c
+    third_party/ed25519/src/sha512.c
+    third_party/ed25519/src/keypair.c
+    third_party/ed25519/src/sign.c
+    third_party/ed25519/src/verify.c
+)
+target_compile_definitions(hyperreal_licence_client_smoke PRIVATE
+    ED25519_NO_SEED=1 HYPERREAL_LICENCE_TEST_STORAGE=1 JUCE_USE_CURL=0
+    HYPERREAL_ACTIVATION_URL="http://localhost:3001/api/licensing/v1/activate"
+    HYPERREAL_TRUSTED_KEY_ID_1="dev-2026-12"
+    HYPERREAL_TRUSTED_KEY_HEX_1="566ceb25d067f3ae74cc9b0745ec7fced64c6db8f89d803aa577ec94a26d79ce"
+    HYPERREAL_TRUSTED_KEY_ID_2="fixture-v1"
+    HYPERREAL_TRUSTED_KEY_HEX_2="d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+target_link_libraries(hyperreal_licence_client_smoke PRIVATE juce::juce_core juce::juce_recommended_config_flags)
+if(WIN32)
+    target_link_libraries(hyperreal_licence_client_smoke PRIVATE bcrypt crypt32)
+endif()
 add_executable(hyperreal_engine_smoke
     tests/dsp/SampleEngineSmoke.cpp
     packages/engine/SampleEngine.cpp
@@ -145,4 +167,8 @@ add_executable(hyperreal_processor_state_smoke
     tests/state/ProcessorStateSmoke.cpp
 )
 target_link_libraries(hyperreal_processor_state_smoke PRIVATE HYPERREAL juce::juce_audio_utils juce::juce_gui_extra juce::juce_webview2)
+if(MSVC)
+    # This test keeps several full processor instances in one stack frame.
+    target_link_options(hyperreal_processor_state_smoke PRIVATE "/STACK:16777216")
+endif()
 add_test(NAME hyperreal_processor_state_smoke COMMAND hyperreal_processor_state_smoke)

@@ -58,6 +58,11 @@ juce::var status (const juce::String& state, const juce::String& message,
 
 juce::File licenceFile()
 {
+#if defined(HYPERREAL_LICENCE_TEST_STORAGE)
+    const auto testDirectory = juce::SystemStats::getEnvironmentVariable ("HYPERREAL_LICENCE_TEST_DIR", {});
+    if (juce::File::isAbsolutePath (testDirectory))
+        return juce::File (testDirectory).getChildFile ("licence-v1.json");
+#endif
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
         .getChildFile ("Madison Machine").getChildFile ("HYPERREAL").getChildFile ("licence-v1.json");
 }
