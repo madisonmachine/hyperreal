@@ -52,7 +52,43 @@ target_sources(HYPERREAL PRIVATE
     packages/kits/PortableKit.h
     packages/kits/KitLibrary.cpp
     packages/kits/KitLibrary.h
+    packages/licensing/LicenceClient.cpp
+    packages/licensing/LicenceClient.h
+    third_party/ed25519/src/fe.c
+    third_party/ed25519/src/ge.c
+    third_party/ed25519/src/sc.c
+    third_party/ed25519/src/sha512.c
+    third_party/ed25519/src/keypair.c
+    third_party/ed25519/src/sign.c
+    third_party/ed25519/src/verify.c
 )
+
+set(HYPERREAL_ACTIVATION_URL "http://localhost:3000/api/licensing/v1/activate" CACHE STRING "Madison Machine activation endpoint")
+set(HYPERREAL_PORTAL_URL "http://localhost:3000/account" CACHE STRING "Madison Machine customer portal")
+option(HYPERREAL_ENFORCE_LICENCE "Mute unactivated release builds; leave OFF for instrument development" OFF)
+option(HYPERREAL_LOCAL_LICENCE_TEST "Permit the localhost development key with enforcement for local tests only" OFF)
+set(HYPERREAL_TRUSTED_KEY_ID_1 "dev-2026-12" CACHE STRING "Primary Ed25519 signing key ID")
+set(HYPERREAL_TRUSTED_KEY_HEX_1 "566ceb25d067f3ae74cc9b0745ec7fced64c6db8f89d803aa577ec94a26d79ce" CACHE STRING "Primary Ed25519 public key, hex")
+set(HYPERREAL_TRUSTED_KEY_ID_2 "" CACHE STRING "Previous Ed25519 signing key ID retained during rotation")
+set(HYPERREAL_TRUSTED_KEY_HEX_2 "" CACHE STRING "Previous Ed25519 public key, hex")
+if(HYPERREAL_ENFORCE_LICENCE AND NOT HYPERREAL_LOCAL_LICENCE_TEST)
+    if(NOT HYPERREAL_ACTIVATION_URL MATCHES "^https://" OR HYPERREAL_TRUSTED_KEY_ID_1 STREQUAL "dev-2026-12")
+        message(FATAL_ERROR "Enforced licensing requires an HTTPS endpoint and a non-development signing key")
+    endif()
+endif()
+target_compile_definitions(HYPERREAL PRIVATE
+    HYPERREAL_ACTIVATION_URL="${HYPERREAL_ACTIVATION_URL}"
+    HYPERREAL_PORTAL_URL="${HYPERREAL_PORTAL_URL}"
+    HYPERREAL_TRUSTED_KEY_ID_1="${HYPERREAL_TRUSTED_KEY_ID_1}"
+    HYPERREAL_TRUSTED_KEY_HEX_1="${HYPERREAL_TRUSTED_KEY_HEX_1}"
+    HYPERREAL_TRUSTED_KEY_ID_2="${HYPERREAL_TRUSTED_KEY_ID_2}"
+    HYPERREAL_TRUSTED_KEY_HEX_2="${HYPERREAL_TRUSTED_KEY_HEX_2}"
+    ED25519_NO_SEED=1
+    HYPERREAL_ENFORCE_LICENCE=$<BOOL:${HYPERREAL_ENFORCE_LICENCE}>
+)
+if(WIN32)
+    target_link_libraries(HYPERREAL PRIVATE bcrypt crypt32)
+endif()
 
 target_compile_definitions(HYPERREAL PUBLIC
     JUCE_WEB_BROWSER=1
@@ -71,6 +107,18 @@ target_link_libraries(HYPERREAL PRIVATE
 )
 
 enable_testing()
+add_executable(hyperreal_licence_crypto_smoke
+    tests/licensing/Ed25519Smoke.cpp
+    third_party/ed25519/src/fe.c
+    third_party/ed25519/src/ge.c
+    third_party/ed25519/src/sc.c
+    third_party/ed25519/src/sha512.c
+    third_party/ed25519/src/keypair.c
+    third_party/ed25519/src/sign.c
+    third_party/ed25519/src/verify.c
+)
+target_compile_definitions(hyperreal_licence_crypto_smoke PRIVATE ED25519_NO_SEED=1)
+add_test(NAME hyperreal_licence_crypto_smoke COMMAND hyperreal_licence_crypto_smoke)
 add_executable(hyperreal_engine_smoke
     tests/dsp/SampleEngineSmoke.cpp
     packages/engine/SampleEngine.cpp

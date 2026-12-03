@@ -254,6 +254,9 @@ body{min-width:0}
 
 /* Header dialogs keep the pad editing display available beneath them. */
 .header-actions{display:flex;gap:8px;align-items:center}
+.settings-open{align-self:center;display:grid;place-items:center;width:32px;height:32px;padding:5px;background:linear-gradient(#42413d,#262927);border:1px solid #aa9b80;border-radius:4px;box-shadow:0 3px #151617;color:#f3d3a2;cursor:pointer}
+.settings-open svg{display:block;width:19px;height:19px;fill:currentColor;fill-rule:evenodd}
+.settings-open:hover{border-color:#f4ce8b}
 .help-open{align-self:center;width:32px;height:32px;padding:0;background:linear-gradient(#42413d,#262927);border:1px solid #aa9b80;border-radius:4px;box-shadow:0 3px #151617;color:#f3d3a2;font:700 18px PixelifySans,Consolas,monospace;cursor:pointer}
 .help-open:hover{border-color:#f4ce8b}
 .mixer-open{align-self:center;padding:8px 18px;background:linear-gradient(#42413d,#262927);border:1px solid #aa9b80;border-radius:4px;box-shadow:0 3px #151617;color:#f3d3a2;font:13px PixelifySans,Consolas,monospace;letter-spacing:.12em;cursor:pointer}
@@ -262,7 +265,18 @@ body{min-width:0}
 .mixer-dialog .mixer-editor{min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:12px}
 .mixer-dialog .mixer-scroll{min-height:0;overflow-x:auto;overflow-y:auto}
 .mixer-dialog .mixer-strips{min-height:260px}
-@media(max-width:700px){.header-actions{gap:5px}.mixer-open{padding:7px 11px;font-size:11px}.help-open{width:28px;height:29px;font-size:16px}.mixer-dialog{max-height:calc(100vh - 16px)}}
+@media(max-width:700px){.header-actions{gap:5px}.mixer-open{padding:7px 11px;font-size:11px}.help-open,.settings-open{width:28px;height:29px}.help-open{font-size:16px}.settings-open svg{width:16px;height:16px}.mixer-dialog{max-height:calc(100vh - 16px)}}
+.settings-dialog{width:min(560px,100%)}
+.settings-editor{padding:18px 22px;background:#171e19;color:#dddcd0;font:12px/1.5 Consolas,'Courier New',monospace}
+.settings-editor h3{margin:2px 0 14px;color:#f3c98c;font:23px PixelifySans,Consolas,monospace}
+.settings-editor .settings-kicker{margin:0;color:#a8b6a4;letter-spacing:.12em;font-size:10px}
+.licence-indicator{display:inline-flex;gap:8px;align-items:center;padding:5px 8px;border:1px solid #777d70;background:#262d27;color:#e9d6a7;font-weight:bold;letter-spacing:.09em}
+.licence-indicator span{width:8px;height:8px;border-radius:50%;background:#a66d4a;box-shadow:0 0 5px #a66d4a}
+.licence-indicator.active span{background:#8fc685;box-shadow:0 0 6px #8fc685}
+.settings-editor dl{margin:14px 0;border-top:1px solid #596551}.settings-editor dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #465447;padding:6px 0}.settings-editor dt{color:#a8b6a4}.settings-editor dd{margin:0;color:#f0ddb0}
+.settings-editor label{display:block;margin-top:16px;color:#f0ddb0}.settings-editor input{display:block;width:100%;min-height:38px;margin-top:6px;padding:8px;border:1px solid #9b8a68;background:#0e1510;color:#fff;font:13px Consolas,monospace}
+.settings-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.settings-actions button{padding:8px 11px;border:1px solid #a98c63;background:#343b35;color:#f5e8cf;font:11px PixelifySans,Consolas,monospace;cursor:pointer}.settings-actions button:disabled{opacity:.5;cursor:default}
+.settings-editor .settings-footnote{margin:18px 0 0;color:#a8b6a4}
 
 .chassis>footer{justify-content:flex-end}
 .help-dialog{width:min(900px,100%);max-height:calc(100vh - 36px);overflow:hidden;display:flex;flex-direction:column}

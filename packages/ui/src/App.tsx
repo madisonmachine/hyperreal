@@ -8,6 +8,7 @@ import MixerEditor from './MixerEditor'
 import PadContextMixer from './PadContextMixer'
 import KitsEditor from './KitsEditor'
 import HelpEditor from './HelpEditor'
+import SettingsEditor from './SettingsEditor'
 import { faderToGain, formatGainDb, gainToFader } from './GainScale'
 import WheelRange from './WheelRange'
 import MasterMeter from './MasterMeter'
@@ -67,6 +68,7 @@ export default function App() {
   const [kitsOpen, setKitsOpen] = useState(false)
   const [mixerOpen, setMixerOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [lightweight, setLightweight] = useState(() => {
     try { return window.localStorage.getItem('hyperreal.lightweight') === '1' }
     catch { return false }
@@ -81,12 +83,16 @@ export default function App() {
   const mixerClose = useRef<HTMLButtonElement>(null)
   const helpTrigger = useRef<HTMLButtonElement>(null)
   const helpClose = useRef<HTMLButtonElement>(null)
+  const settingsTrigger = useRef<HTMLButtonElement>(null)
+  const settingsClose = useRef<HTMLButtonElement>(null)
   const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
   const closeMixer = () => { setMixerOpen(false); window.requestAnimationFrame(() => mixerTrigger.current?.focus()) }
   const closeHelp = () => { setHelpOpen(false); window.requestAnimationFrame(() => helpTrigger.current?.focus()) }
+  const closeSettings = () => { setSettingsOpen(false); window.requestAnimationFrame(() => settingsTrigger.current?.focus()) }
   useEffect(() => { if (kitsOpen) kitsClose.current?.focus() }, [kitsOpen])
   useEffect(() => { if (mixerOpen) mixerClose.current?.focus() }, [mixerOpen])
   useEffect(() => { if (helpOpen) helpClose.current?.focus() }, [helpOpen])
+  useEffect(() => { if (settingsOpen) settingsClose.current?.focus() }, [settingsOpen])
   useEffect(() => {
     void setMixerMetering(editorVisible && mixerOpen)
     return () => { void setMixerMetering(false) }
@@ -182,11 +188,13 @@ export default function App() {
     onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
     <header><strong>HYPERREAL</strong><div className="header-actions"><button ref={helpTrigger} type="button"
       className="help-open" aria-label="Open Help" aria-haspopup="dialog" aria-expanded={helpOpen}
-      onClick={() => { setContext(null); setKitsOpen(false); setMixerOpen(false); setHelpOpen(true) }}>?</button><button ref={mixerTrigger} type="button"
+      onClick={() => { setContext(null); setKitsOpen(false); setMixerOpen(false); setSettingsOpen(false); setHelpOpen(true) }}>?</button><button ref={mixerTrigger} type="button"
       className="mixer-open" aria-haspopup="dialog" aria-expanded={mixerOpen}
-      onClick={() => { setContext(null); setKitsOpen(false); setHelpOpen(false); setMixerOpen(true) }}>MIXER</button><button ref={kitsTrigger} type="button"
+      onClick={() => { setContext(null); setKitsOpen(false); setHelpOpen(false); setSettingsOpen(false); setMixerOpen(true) }}>MIXER</button><button ref={kitsTrigger} type="button"
       className="kits-open" aria-haspopup="dialog" aria-expanded={kitsOpen}
-      onClick={() => { setContext(null); setMixerOpen(false); setHelpOpen(false); setKitsOpen(true) }}>KITS</button></div></header>
+      onClick={() => { setContext(null); setMixerOpen(false); setHelpOpen(false); setSettingsOpen(false); setKitsOpen(true) }}>KITS</button><button ref={settingsTrigger} type="button"
+      className="settings-open" aria-label="Open Settings" aria-haspopup="dialog" aria-expanded={settingsOpen}
+      onClick={() => { setContext(null); setMixerOpen(false); setKitsOpen(false); setHelpOpen(false); setSettingsOpen(true) }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2h4l.5 2.2 1.8.8 1.9-1.2 2.8 2.8-1.2 1.9.8 1.8L23 10v4l-2.2.5-.8 1.8 1.2 1.9-2.8 2.8-1.9-1.2-1.8.8L14 23h-4l-.5-2.2-1.8-.8-1.9 1.2L3 18.4l1.2-1.9-.8-1.8L1 14v-4l2.2-.5.8-1.8L2.8 5.8 5.6 3l1.9 1.2 1.8-.8L10 2Zm2 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></button></div></header>
     <section className="display">
       <div className="display-row"><span><LcdText text={`PAD ${selectedLabel} / MIDI ${selected + 36}`} /></span><span><LcdText text={snapshot.status.toUpperCase()} /></span></div>
       <h1 title={snapshot.sampleName || undefined}><LcdText text={snapshot.sampleName || 'NO SAMPLE LOADED'} /></h1>
@@ -357,6 +365,21 @@ export default function App() {
         <div className="kits-dialog-header"><h2 id="help-title">Help</h2>
           <button ref={helpClose} type="button" aria-label="Close Help" onClick={closeHelp}>X</button></div>
         <HelpEditor />
+      </section>
+    </div>}
+    {settingsOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeSettings() }}>
+      <section className="kits-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title"
+        onKeyDown={event => {
+          if (event.key === 'Escape') { event.stopPropagation(); closeSettings() }
+          if (event.key !== 'Tab') return
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)'))
+          const first = controls[0], last = controls[controls.length - 1]
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+        }}>
+        <div className="kits-dialog-header"><h2 id="settings-title">Settings</h2>
+          <button ref={settingsClose} type="button" aria-label="Close Settings" onClick={closeSettings}>X</button></div>
+        <SettingsEditor />
       </section>
     </div>}
     <footer>

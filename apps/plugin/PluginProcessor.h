@@ -73,6 +73,7 @@ public:
     bool selectPad (int pad) noexcept;
     int getSelectedPad() const noexcept { return selectedPad.load(); }
     juce::var getSnapshot() const;
+    void setLicenceReady (bool ready) noexcept { licenceReady.store (ready, std::memory_order_release); }
     void setEditorMetering (bool enabled) noexcept { editorMetering.store (enabled); }
     juce::var getWaveform (int pad, int level) const { return engine.getWaveform (pad, level); }
     bool setMasterGain (const juce::var& command);
@@ -148,6 +149,7 @@ private:
     std::array<std::atomic<float>, 2> masterMeterPeak {};
     std::array<std::atomic<bool>, 2> masterMeterClip {};
     std::atomic<bool> editorMetering { false };
+    std::atomic<bool> licenceReady { false };
     std::array<std::atomic<float>, SampleEngine::padCount> padMeterPeak {};
     std::array<std::atomic<float>, SampleEngine::padCount> padMeterRms {};
     std::array<std::atomic<float>, SampleEngine::padCount> padMeterHold {};

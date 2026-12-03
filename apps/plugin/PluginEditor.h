@@ -21,6 +21,8 @@ private:
     void runKitTask (std::function<juce::var()> operation,
                      juce::WebBrowserComponent::NativeFunctionCompletion complete,
                      juce::var busyResult = {});
+    void runLicenceTask (std::function<juce::var()> operation,
+                         juce::WebBrowserComponent::NativeFunctionCompletion complete);
     void openSampleChooser (int targetPad);
     int beginDrop (const juce::var& command);
     bool appendDrop (const juce::var& command);
@@ -41,6 +43,8 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     bool chooserOpen = false;
     std::future<void> kitTask;
+    std::future<void> licenceTask;
+    bool licenceBusy = false;
     std::atomic_bool kitSearchCancelled { false };
     int nextDropToken = 1;
     std::unique_ptr<DropTransfer> dropTransfer;

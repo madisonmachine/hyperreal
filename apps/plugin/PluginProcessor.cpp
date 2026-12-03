@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "../../packages/licensing/LicenceClient.h"
 #include "../../packages/kits/PortableKit.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <cmath>
@@ -62,6 +63,7 @@ HyperrealAudioProcessor::HyperrealAudioProcessor()
     : AudioProcessor (createOutputBuses()),
       parameters (*this, nullptr, "HYPERREAL_STATE", createParameterLayout())
 {
+    setLicenceReady (hyperreal::licensing::readStatus().getProperty ("state", {}).toString() == "active");
     for (int pad = 0; pad < padCount; ++pad)
     {
         const auto number = pad + 1;
@@ -168,6 +170,14 @@ void HyperrealAudioProcessor::releaseResources() {}
 void HyperrealAudioProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
+#if HYPERREAL_ENFORCE_LICENCE
+    if (! licenceReady.load (std::memory_order_acquire))
+    {
+        audio.clear();
+        midi.clear();
+        return;
+    }
+#endif
     if (auto* hostPlayHead = getPlayHead())
         if (const auto position = hostPlayHead->getPosition())
         {

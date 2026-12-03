@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "../../packages/licensing/LicenceClient.h"
 #include <BinaryData.h>
 #include <algorithm>
 #include <cmath>
@@ -61,6 +62,26 @@ HyperrealAudioProcessorEditor::HyperrealAudioProcessorEditor (HyperrealAudioProc
                                juce::File::SpecialLocationType::tempDirectory)
                                .getChildFile ("HYPERREAL-WebView2")))
                    .withNativeIntegrationEnabled()
+                   .withNativeFunction ("getLicenceStatus", [this] (const auto&, auto complete)
+                   {
+                       runLicenceTask ([] { return hyperreal::licensing::readStatus(); }, complete);
+                   })
+                   .withNativeFunction ("activateLicence", [this] (const auto& arguments, auto complete)
+                   {
+                       const auto command = arguments.size() == 1 ? arguments[0] : juce::var {};
+                       if (! command.isObject() || static_cast<int> (command.getProperty ("schemaVersion", 0)) != 1)
+                       {
+                           complete (hyperreal::licensing::readStatus());
+                           return;
+                       }
+                       const auto serial = command.getProperty ("serial", {}).toString();
+                       if (serial.length() > 80) { complete (hyperreal::licensing::readStatus()); return; }
+                       runLicenceTask ([serial] { return hyperreal::licensing::activate (serial); }, complete);
+                   })
+                   .withNativeFunction ("openLicencePortal", [] (const auto&, auto complete)
+                   {
+                       complete (hyperreal::licensing::openPortal());
+                   })
                    .withNativeFunction ("getSnapshot", [this] (const auto&, auto complete)
                    {
                        complete (processor.getSnapshot());
@@ -479,6 +500,8 @@ HyperrealAudioProcessorEditor::~HyperrealAudioProcessorEditor()
     kitSearchCancelled.store (true);
     if (kitTask.valid())
         kitTask.wait();
+    if (licenceTask.valid())
+        licenceTask.wait();
     processor.setEditorMetering (false);
 }
 
@@ -615,6 +638,36 @@ void HyperrealAudioProcessorEditor::runKitTask (
                 if (auto* editor = safeEditor.getComponent())
                 {
                     editor->chooserOpen = false;
+                    complete (result);
+                }
+            });
+        });
+}
+
+void HyperrealAudioProcessorEditor::runLicenceTask (
+    std::function<juce::var()> operation,
+    juce::WebBrowserComponent::NativeFunctionCompletion complete)
+{
+    if (licenceBusy)
+    {
+        complete (hyperreal::licensing::readStatus());
+        return;
+    }
+    licenceBusy = true;
+    auto safeEditor = juce::Component::SafePointer<HyperrealAudioProcessorEditor> (this);
+    licenceTask = std::async (std::launch::async,
+        [safeEditor, operation = std::move (operation), complete]
+        {
+            juce::var result;
+            try { result = operation(); }
+            catch (...) { result = hyperreal::licensing::readStatus(); }
+            juce::MessageManager::callAsync ([safeEditor, result, complete]
+            {
+                if (auto* editor = safeEditor.getComponent())
+                {
+                    editor->licenceBusy = false;
+                    if (result.getProperty ("state", {}).toString() == "active")
+                        editor->processor.setLicenceReady (true);
                     complete (result);
                 }
             });
