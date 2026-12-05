@@ -14,6 +14,9 @@
 #ifndef HYPERREAL_PORTAL_URL
  #define HYPERREAL_PORTAL_URL "http://localhost:3000/account"
 #endif
+#ifndef HYPERREAL_ENFORCE_LICENCE
+ #define HYPERREAL_ENFORCE_LICENCE 0
+#endif
 #ifndef HYPERREAL_TRUSTED_KEY_ID_1
  #define HYPERREAL_TRUSTED_KEY_ID_1 "dev-2026-12"
  #define HYPERREAL_TRUSTED_KEY_HEX_1 "566ceb25d067f3ae74cc9b0745ec7fced64c6db8f89d803aa577ec94a26d79ce"
@@ -53,6 +56,7 @@ juce::var status (const juce::String& state, const juce::String& message,
     object->setProperty ("product", product);
     object->setProperty ("installation", installation);
     object->setProperty ("issuedAt", issuedAt);
+    object->setProperty ("enforced", HYPERREAL_ENFORCE_LICENCE != 0);
     return juce::var (object);
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { audition, cancelLoad, chooseSample, clearPad, copyPad, defaultMixerGain, importDroppedFile, pastePad, readSnapshot, selectPad, setChokeGroup, setMasterGain, setMixerMetering, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type Snapshot } from './bridge'
+import { audition, cancelLoad, chooseSample, clearPad, copyPad, defaultMixerGain, importDroppedFile, pastePad, readLicenceStatus, readSnapshot, selectPad, setChokeGroup, setMasterGain, setMixerMetering, setPadMode, setPadMute, setPadOutput, setPadSolo, setVelocityCurve, setVoiceLimit, swapPads, type LicenceStatus, type Snapshot } from './bridge'
 import WaveformEditor from './WaveformEditor'
 import AmplitudeEditor from './AmplitudeEditor'
 import FilterEditor from './FilterEditor'
@@ -69,6 +69,22 @@ export default function App() {
   const [mixerOpen, setMixerOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [licenceStatus, setLicenceStatus] = useState<LicenceStatus | null>(null)
+  const licenceLocked = licenceStatus === null || (licenceStatus.enforced && licenceStatus.state !== 'active')
+  const displayedLicenceStatus: LicenceStatus = licenceStatus ?? {
+    state: 'unavailable', message: 'Checking the local licence…', enforced: true
+  }
+  useEffect(() => {
+    let alive = true
+    void readLicenceStatus().then(status => { if (alive) setLicenceStatus(status) })
+      .catch(() => { if (alive) setLicenceStatus({ state: 'unavailable', message: 'The local licence could not be read.', enforced: true }) })
+    return () => { alive = false }
+  }, [])
+  useEffect(() => {
+    if (licenceStatus?.enforced && licenceStatus.state !== 'active') {
+      setKitsOpen(false); setMixerOpen(false); setHelpOpen(false); setContext(null); setSettingsOpen(true)
+    }
+  }, [licenceStatus])
   const [lightweight, setLightweight] = useState(() => {
     try { return window.localStorage.getItem('hyperreal.lightweight') === '1' }
     catch { return false }
@@ -85,14 +101,18 @@ export default function App() {
   const helpClose = useRef<HTMLButtonElement>(null)
   const settingsTrigger = useRef<HTMLButtonElement>(null)
   const settingsClose = useRef<HTMLButtonElement>(null)
+  const settingsDialog = useRef<HTMLElement>(null)
   const closeKits = () => { setKitsOpen(false); window.requestAnimationFrame(() => kitsTrigger.current?.focus()) }
   const closeMixer = () => { setMixerOpen(false); window.requestAnimationFrame(() => mixerTrigger.current?.focus()) }
   const closeHelp = () => { setHelpOpen(false); window.requestAnimationFrame(() => helpTrigger.current?.focus()) }
-  const closeSettings = () => { setSettingsOpen(false); window.requestAnimationFrame(() => settingsTrigger.current?.focus()) }
+  const closeSettings = () => { if (licenceLocked) return; setSettingsOpen(false); window.requestAnimationFrame(() => settingsTrigger.current?.focus()) }
   useEffect(() => { if (kitsOpen) kitsClose.current?.focus() }, [kitsOpen])
   useEffect(() => { if (mixerOpen) mixerClose.current?.focus() }, [mixerOpen])
   useEffect(() => { if (helpOpen) helpClose.current?.focus() }, [helpOpen])
-  useEffect(() => { if (settingsOpen) settingsClose.current?.focus() }, [settingsOpen])
+  useEffect(() => { if (settingsOpen || licenceLocked) {
+    if (licenceLocked) settingsDialog.current?.querySelector<HTMLInputElement>('input')?.focus()
+    else settingsClose.current?.focus()
+  } }, [settingsOpen, licenceLocked])
   useEffect(() => {
     void setMixerMetering(editorVisible && mixerOpen)
     return () => { void setMixerMetering(false) }
@@ -148,7 +168,7 @@ export default function App() {
   const selected = snapshot.selectedPad
   const selectedLabel = String(selected + 1).padStart(2, '0')
   const handleDroppedFile = (pad: number, file: File | undefined) => {
-    if (!file) return
+    if (!file || licenceLocked) return
     setContext(null)
     setOperationError('')
     setDropProgress({ pad, percent: 0 })
@@ -185,8 +205,8 @@ export default function App() {
   }
   return <main className={'chassis'+(lightweight ? ' is-lightweight' : '')}
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
-    onDrop={event => { event.preventDefault(); handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
-    <header><strong>HYPERREAL</strong><div className="header-actions"><button ref={helpTrigger} type="button"
+    onDrop={event => { event.preventDefault(); if (!licenceLocked) handleDroppedFile(selected, event.dataTransfer.files[0]) }}>
+    <header inert={licenceLocked}><strong>HYPERREAL</strong><div className="header-actions"><button ref={helpTrigger} type="button"
       className="help-open" aria-label="Open Help" aria-haspopup="dialog" aria-expanded={helpOpen}
       onClick={() => { setContext(null); setKitsOpen(false); setMixerOpen(false); setSettingsOpen(false); setHelpOpen(true) }}>?</button><button ref={mixerTrigger} type="button"
       className="mixer-open" aria-haspopup="dialog" aria-expanded={mixerOpen}
@@ -195,7 +215,7 @@ export default function App() {
       onClick={() => { setContext(null); setMixerOpen(false); setHelpOpen(false); setSettingsOpen(false); setKitsOpen(true) }}>KITS</button><button ref={settingsTrigger} type="button"
       className="settings-open" aria-label="Open Settings" aria-haspopup="dialog" aria-expanded={settingsOpen}
       onClick={() => { setContext(null); setMixerOpen(false); setKitsOpen(false); setHelpOpen(false); setSettingsOpen(true) }}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2h4l.5 2.2 1.8.8 1.9-1.2 2.8 2.8-1.2 1.9.8 1.8L23 10v4l-2.2.5-.8 1.8 1.2 1.9-2.8 2.8-1.9-1.2-1.8.8L14 23h-4l-.5-2.2-1.8-.8-1.9 1.2L3 18.4l1.2-1.9-.8-1.8L1 14v-4l2.2-.5.8-1.8L2.8 5.8 5.6 3l1.9 1.2 1.8-.8L10 2Zm2 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></button></div></header>
-    <section className="display">
+    <section className="display" inert={licenceLocked}>
       <div className="display-row"><span><LcdText text={`PAD ${selectedLabel} / MIDI ${selected + 36}`} /></span><span><LcdText text={snapshot.status.toUpperCase()} /></span></div>
       <h1 title={snapshot.sampleName || undefined}><LcdText text={snapshot.sampleName || 'NO SAMPLE LOADED'} /></h1>
       {(snapshot.status === 'error' || snapshot.status === 'loading') && snapshot.message &&
@@ -224,7 +244,7 @@ export default function App() {
         {activeTab === 'lfo' && <LfoEditor key={selected} snapshot={snapshot} />}
       </div>
     </section>
-    <section className="pad-settings" aria-label={'Pad '+selectedLabel+' playback settings'}>
+    <section className="pad-settings" inert={licenceLocked} aria-label={'Pad '+selectedLabel+' playback settings'}>
       <label><LcdText text="MODE" /><select value={snapshot.padMode} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, padMode:value })); void setPadMode(selected, value) }}><option value={0}>ONE-SHOT</option><option value={1}>GATE</option></select></label>
       <label><LcdText text="CHOKE GROUP" /><select value={snapshot.chokeGroup} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, chokeGroup:value })); void setChokeGroup(selected, value) }}>{[0,1,2,3,4].map(group => <option key={group} value={group}>{group === 0 ? 'OFF' : group}</option>)}</select></label>
       <label><LcdText text="VOICES" /><select value={snapshot.voiceLimit} onChange={event => { const value = Number(event.target.value); setSnapshot(current => ({ ...current, voiceLimit:value })); void setVoiceLimit(selected, value) }}>{[1,2,3,4].map(count => <option key={count} value={count}>{count}</option>)}</select></label>
@@ -233,7 +253,7 @@ export default function App() {
       <span><LcdText text={`OUTPUT ${snapshot.padOutput === 0 ? 'MAIN' : `PAD ${String(snapshot.padOutput).padStart(2, '0')}`}${!snapshot.pads[selected]?.outputActive ? ' (INACTIVE → MAIN)' : ''}`} /></span>
     </section>
     {operationError && <p className="operation-error" role="alert">{operationError}</p>}
-    <div className="performance-surface"><section className="pads" aria-label="Sixteen drum pads. Use arrow keys to move between pads, Enter to select or audition, and Shift F10 for options.">{snapshot.pads.map((pad) =>
+    <div className="performance-surface" inert={licenceLocked}><section className="pads" aria-label="Sixteen drum pads. Use arrow keys to move between pads, Enter to select or audition, and Shift F10 for options.">{snapshot.pads.map((pad) =>
       <div key={pad.midiNote} className="pad-cell"
         onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy' } }}
         onDrop={event => { event.preventDefault(); event.stopPropagation(); handleDroppedFile(pad.index, event.dataTransfer.files[0]) }}>
@@ -291,7 +311,7 @@ export default function App() {
         </span>
         <output>{formatGainDb(snapshot.masterGain)}</output>
       </label></div>
-    {context && <>
+    {!licenceLocked && context && <>
       <div className="context-dismiss" onClick={() => { setContext(null); setPending(null) }} />
       <div className="pad-context" role="dialog" aria-label={'Pad '+(context.pad+1)+' options'}
         onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setContext(null); setPending(null); document.querySelector<HTMLButtonElement>(`[data-pad-index="${context.pad}"]`)?.focus() } }}
@@ -318,7 +338,7 @@ export default function App() {
         </>}
       </div>
     </>}
-    {kitsOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeKits() }}
+    {!licenceLocked && kitsOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeKits() }}
       onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
       <section className="kits-dialog" role="dialog" aria-modal="true" aria-labelledby="kits-title"
         onKeyDown={event => {
@@ -334,7 +354,7 @@ export default function App() {
         <KitsEditor snapshot={snapshot} onChanged={() => { void readSnapshot().then(setSnapshot) }} />
       </section>
     </div>}
-    {mixerOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeMixer() }}
+    {!licenceLocked && mixerOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeMixer() }}
       onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
       <section className="kits-dialog mixer-dialog" role="dialog" aria-modal="true" aria-labelledby="mixer-title"
         onKeyDown={event => {
@@ -351,7 +371,7 @@ export default function App() {
           onMasterGain={value => { setSnapshot(current => ({ ...current, masterGain: value })); void setMasterGain(value) }} />
       </section>
     </div>}
-    {helpOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeHelp() }}
+    {!licenceLocked && helpOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeHelp() }}
       onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
       <section className="kits-dialog help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title"
         onKeyDown={event => {
@@ -367,10 +387,11 @@ export default function App() {
         <HelpEditor />
       </section>
     </div>}
-    {settingsOpen && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeSettings() }}>
-      <section className="kits-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title"
+    {(settingsOpen || licenceLocked) && <div className="kits-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeSettings() }}
+      onDragOver={event => event.stopPropagation()} onDrop={event => { event.preventDefault(); event.stopPropagation() }}>
+      <section ref={settingsDialog} className="kits-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title"
         onKeyDown={event => {
-          if (event.key === 'Escape') { event.stopPropagation(); closeSettings() }
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSettings() }
           if (event.key !== 'Tab') return
           const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)'))
           const first = controls[0], last = controls[controls.length - 1]
@@ -378,11 +399,11 @@ export default function App() {
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
         }}>
         <div className="kits-dialog-header"><h2 id="settings-title">Settings</h2>
-          <button ref={settingsClose} type="button" aria-label="Close Settings" onClick={closeSettings}>X</button></div>
-        <SettingsEditor />
+          {!licenceLocked && <button ref={settingsClose} type="button" aria-label="Close Settings" onClick={closeSettings}>X</button>}</div>
+        <SettingsEditor status={displayedLicenceStatus} onStatusChange={setLicenceStatus} />
       </section>
     </div>}
-    <footer>
+    <footer inert={licenceLocked}>
       <button type="button" className="view-mode" aria-pressed={lightweight}
         onClick={() => setLightweight(value => !value)}>{lightweight ? 'FULL VIEW' : 'LIGHTWEIGHT VIEW'}</button></footer>
   </main>

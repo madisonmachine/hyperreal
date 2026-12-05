@@ -69,13 +69,15 @@ window.__JUCE__ = {
   postMessage(message) {
     const {eventId, payload} = JSON.parse(message);
     if (eventId !== '__juce__invoke') return;
-    const result = payload.name === 'getSnapshot' ? sample : true;
+    const result = payload.name === 'getSnapshot' ? sample
+      : payload.name === 'getLicenceStatus' ? {state:'unactivated', message:'No licence is installed.', enforced: MODE === 'licence-locked'}
+      : true;
     queueMicrotask(() => this.backend.emitByBackend('__juce__complete',
       JSON.stringify({promiseId: payload.resultId, result})));
   }
 };
 </script>
-""" if mode in ("loaded-waveform", "loaded-waveform-wheel", "mixer-wheel", "mixer-wheel-reduced") else ""
+""".replace("MODE", json.dumps(mode)) if mode in ("loaded-waveform", "loaded-waveform-wheel", "mixer-wheel", "mixer-wheel-reduced", "licence-locked") else ""
         script = """
 <script>
 window.addEventListener('load', () => setTimeout(() => {
@@ -135,6 +137,9 @@ window.addEventListener('load', () => setTimeout(() => {
           .map(mark => mark.textContent),
         masterMarkPointers: document.querySelectorAll('.master-meter-mark i').length,
         footerText: document.querySelector('footer')?.textContent,
+        licenceDialog: box('.settings-dialog'),
+        licenceClose: !!document.querySelector('.settings-dialog [aria-label="Close Settings"]'),
+        licencePadInert: document.querySelector('.performance-surface')?.inert,
         mixerDialog: box('.mixer-dialog'),
         mixerScroll: box('.mixer-scroll'),
         mixerNavigationText: document.querySelector('.mixer-navigation')?.textContent,
@@ -307,6 +312,11 @@ def main() -> None:
                 assert result["mainFader"]["height"] > result["padFader"]["height"] + 60, result
             print(f"{width}x{height} {mode}: OK")
         assert all(len(heights) == 1 for heights in panel_heights.values()), panel_heights
+        locked = inspect(server.server_port, 640 + frame_width,
+                         700 + frame_height, "licence-locked")
+        assert inside(locked["licenceDialog"], locked["viewport"]), locked
+        assert not locked["licenceClose"] and locked["licencePadInert"], locked
+        print("640x700 licence-locked: OK")
     finally:
         server.shutdown()
         thread.join(timeout=5)

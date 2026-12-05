@@ -79,14 +79,14 @@ const demo: Snapshot = {
   lfoDestination: 0, lfoShape: 0, lfoRate: 1, lfoDepth: 0, lfoPhaseMode: 0
 }
 const nativeAvailable = () => Boolean((window as Window & { __JUCE__?: unknown }).__JUCE__)
-export type LicenceStatus = { state: 'active'|'unactivated'|'invalid'|'unavailable'; message: string; product?: string; installation?: string; issuedAt?: string }
+export type LicenceStatus = { state: 'active'|'unactivated'|'invalid'|'unavailable'; message: string; enforced: boolean; product?: string; installation?: string; issuedAt?: string }
 export async function readLicenceStatus(): Promise<LicenceStatus> {
   return nativeAvailable() ? await getNativeFunction('getLicenceStatus')() as LicenceStatus
-    : { state: 'unavailable', message: 'Licensing is available in the installed HYPERREAL plug-in.' }
+    : { state: 'unavailable', message: 'Licensing is available in the installed HYPERREAL plug-in.', enforced: false }
 }
 export async function activateLicence(serial: string): Promise<LicenceStatus> {
   return nativeAvailable() ? await getNativeFunction('activateLicence')({ schemaVersion: 1, serial }) as LicenceStatus
-    : { state: 'unavailable', message: 'Open the installed plug-in to activate.' }
+    : { state: 'unavailable', message: 'Open the installed plug-in to activate.', enforced: false }
 }
 export async function openLicencePortal(): Promise<void> {
   if (nativeAvailable()) await getNativeFunction('openLicencePortal')()

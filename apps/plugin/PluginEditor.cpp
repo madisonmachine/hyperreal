@@ -661,13 +661,14 @@ void HyperrealAudioProcessorEditor::runLicenceTask (
             juce::var result;
             try { result = operation(); }
             catch (...) { result = hyperreal::licensing::readStatus(); }
-            juce::MessageManager::callAsync ([safeEditor, result, complete]
+            const auto localStatus = hyperreal::licensing::readStatus();
+            const auto ready = localStatus.getProperty ("state", {}).toString() == "active";
+            juce::MessageManager::callAsync ([safeEditor, result, ready, complete]
             {
                 if (auto* editor = safeEditor.getComponent())
                 {
                     editor->licenceBusy = false;
-                    if (result.getProperty ("state", {}).toString() == "active")
-                        editor->processor.setLicenceReady (true);
+                    editor->processor.setLicenceReady (ready);
                     complete (result);
                 }
             });

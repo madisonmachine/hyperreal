@@ -27,6 +27,14 @@ int main (int argc, char** argv)
             juce::SystemStats::getEnvironmentVariable ("HYPERREAL_LICENCE_TEST_DIR", {})))
         return 2;
     const juce::String mode (argv[1]);
+    if (mode == "unlicensed")
+    {
+        const auto current = hyperreal::licensing::readStatus();
+        if (! static_cast<bool> (current.getProperty ("enforced", false))
+            || current.getProperty ("state", {}) != "unactivated") return 21;
+        std::puts ("Enforced build reports an unlicensed installation as locked.");
+        return 0;
+    }
     if (mode == "activate")
     {
         std::string serial;
